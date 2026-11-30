@@ -687,7 +687,7 @@ export default function SidebarCliente() {
                         </span>
                     </button>
 
-                    {/* Facturación */}
+                    {/* Facturación 
                     <button
                         type="button"
                         onClick={() => {
@@ -732,7 +732,7 @@ export default function SidebarCliente() {
                         <span className="text-[13px]">
                             Facturación
                         </span>
-                    </button>
+                    </button>*/}
 
 
                     {/* =================================================

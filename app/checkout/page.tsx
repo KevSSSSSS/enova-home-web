@@ -961,7 +961,10 @@ export default function CheckoutPage() {
                                 </div>
 
                                 <p className="font-medium text-[#3E4234]">
-                                    ${(item.precio * item.cantidad).toFixed(2)}
+                                    ${(item.precio * item.cantidad).toLocaleString("en-US", {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2
+                                    })}
                                 </p>
                             </div>
                         ))}
@@ -971,7 +974,10 @@ export default function CheckoutPage() {
                 <div className="mt-6 space-y-3">
                     <div className="flex justify-between">
                         <span>Subtotal</span>
-                        <span>${total.toFixed(2)}</span>
+                        <span>${total.toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        })}</span>
                     </div>
 
                     <div className="flex justify-between">
@@ -986,7 +992,10 @@ export default function CheckoutPage() {
 
                     <div className="flex justify-between border-t border-gray-300 pt-4 text-lg font-semibold text-[#3E4234]">
                         <span>Total</span>
-                        <span>${total.toFixed(2)}</span>
+                        <span>${total.toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        })}</span>
                     </div>
                 </div>
 

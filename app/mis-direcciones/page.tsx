@@ -1,13 +1,11 @@
-
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
 import SidebarCliente from "../components/SidebarCliente";
 
 type Direccion = {
     id: number;
-    alias: string;
     nombreDestinatario: string;
     telefono: string;
     calle: string;
@@ -17,17 +15,14 @@ type Direccion = {
     codigoPostal: string;
     ciudad: string;
     estado: string;
+    pais: string;
     referencias: string;
-    esEnvio: boolean;
-    esFacturacion: boolean;
-    principalEnvio: boolean;
-    principalFacturacion: boolean;
+    principal: boolean;
 };
 
 type FormularioDireccion = Omit<Direccion, "id">;
 
 const formularioInicial: FormularioDireccion = {
-    alias: "",
     nombreDestinatario: "",
     telefono: "",
     calle: "",
@@ -37,51 +32,11 @@ const formularioInicial: FormularioDireccion = {
     codigoPostal: "",
     ciudad: "",
     estado: "",
+    pais: "México",
     referencias: "",
-    esEnvio: true,
-    esFacturacion: false,
-    principalEnvio: false,
-    principalFacturacion: false,
+    principal: false,
 };
 
-const direccionesIniciales: Direccion[] = [
-    {
-        id: 1,
-        alias: "Casa",
-        nombreDestinatario: "Juan Pérez",
-        telefono: "4441234567",
-        calle: "Avenida Ejemplo",
-        numeroExterior: "123",
-        numeroInterior: "",
-        colonia: "Centro",
-        codigoPostal: "78000",
-        ciudad: "San Luis Potosí",
-        estado: "San Luis Potosí",
-        referencias: "Casa con fachada clara, cerca del parque.",
-        esEnvio: true,
-        esFacturacion: true,
-        principalEnvio: true,
-        principalFacturacion: true,
-    },
-    {
-        id: 2,
-        alias: "Trabajo",
-        nombreDestinatario: "Juan Pérez",
-        telefono: "4441234567",
-        calle: "Avenida de la Industria",
-        numeroExterior: "250",
-        numeroInterior: "Oficina 4",
-        colonia: "Zona Industrial",
-        codigoPostal: "78395",
-        ciudad: "San Luis Potosí",
-        estado: "San Luis Potosí",
-        referencias: "Edificio de oficinas, recepción principal.",
-        esEnvio: true,
-        esFacturacion: false,
-        principalEnvio: false,
-        principalFacturacion: false,
-    },
-];
 
 function Icono({
     tipo,
@@ -217,28 +172,20 @@ function SeleccionUso({
     descripcion,
     marcado,
     cambiar,
-    principal,
-    cambiarPrincipal,
-    principalDeshabilitado = false,
 }: {
     titulo: string;
     descripcion: string;
     marcado: boolean;
     cambiar: (valor: boolean) => void;
-    principal: boolean;
-    cambiarPrincipal: (valor: boolean) => void;
-    principalDeshabilitado?: boolean;
 }) {
     return (
         <div className="rounded-lg border border-[#D6D6CF] p-4">
             <label className="flex cursor-pointer items-start gap-3">
                 <input
-                    type="checkbox"
+                    type="radio"
+                    name="tipoDireccion"
                     checked={marcado}
-                    onChange={(e) => {
-                        cambiar(e.target.checked);
-                        if (!e.target.checked) cambiarPrincipal(false);
-                    }}
+                    onChange={() => cambiar(true)}
                     className="mt-1 h-4 w-4 accent-[#3E4234]"
                 />
 
@@ -246,24 +193,12 @@ function SeleccionUso({
                     <span className="block text-sm font-semibold text-[#3E4234]">
                         {titulo}
                     </span>
+
                     <span className="mt-1 block text-sm leading-relaxed text-gray-500">
                         {descripcion}
                     </span>
                 </span>
             </label>
-
-            {marcado && (
-                <label className="ml-7 mt-3 flex cursor-pointer items-center gap-2 text-sm text-[#3E4234]">
-                    <input
-                        type="checkbox"
-                        checked={principal}
-                        disabled={principalDeshabilitado}
-                        onChange={(e) => cambiarPrincipal(e.target.checked)}
-                        className="h-4 w-4 accent-[#3E4234]"
-                    />
-                    Usar como dirección principal
-                </label>
-            )}
         </div>
     );
 }
@@ -282,26 +217,57 @@ function ModalDireccion({
     const [datos, setDatos] = useState<FormularioDireccion>(
         direccion
             ? {
-                  alias: direccion.alias,
-                  nombreDestinatario: direccion.nombreDestinatario,
-                  telefono: direccion.telefono,
-                  calle: direccion.calle,
-                  numeroExterior: direccion.numeroExterior,
-                  numeroInterior: direccion.numeroInterior,
-                  colonia: direccion.colonia,
-                  codigoPostal: direccion.codigoPostal,
-                  ciudad: direccion.ciudad,
-                  estado: direccion.estado,
-                  referencias: direccion.referencias,
-                  esEnvio: direccion.esEnvio,
-                  esFacturacion: direccion.esFacturacion,
-                  principalEnvio: direccion.principalEnvio,
-                  principalFacturacion: direccion.principalFacturacion,
-              }
+                nombreDestinatario: direccion.nombreDestinatario,
+                telefono: direccion.telefono,
+                calle: direccion.calle,
+                numeroExterior: direccion.numeroExterior,
+                numeroInterior: direccion.numeroInterior,
+                colonia: direccion.colonia,
+                codigoPostal: direccion.codigoPostal,
+                ciudad: direccion.ciudad,
+                estado: direccion.estado,
+                pais: direccion.pais,
+                referencias: direccion.referencias,
+                principal: direccion.principal,
+            }
             : formularioInicial
     );
 
     const [error, setError] = useState("");
+
+    const validarNombreCompleto = (valor: string): boolean => {
+        const nombreNormalizado = valor.trim().replace(/\s+/g, " ");
+
+        const formatoValido =
+            /^[\p{L}]+(?:[ '-][\p{L}]+)*$/u;
+
+        if (!formatoValido.test(nombreNormalizado)) {
+            return false;
+        }
+
+        const partes = nombreNormalizado.split(/[ '-]/);
+
+        const particulasPermitidas = [
+            "de",
+            "la",
+            "el",
+            "y",
+            "da",
+            "do",
+            "di",
+            "van",
+            "von",
+        ];
+
+        return partes.every((parte) => {
+            const parteNormalizada = parte.toLocaleLowerCase();
+
+            return (
+                [...parte].length >= 3 ||
+                particulasPermitidas.includes(parteNormalizada)
+            );
+        });
+    };
 
     function actualizar<K extends keyof FormularioDireccion>(
         campo: K,
@@ -314,8 +280,29 @@ function ModalDireccion({
         e.preventDefault();
         setError("");
 
-        if (!datos.esEnvio && !datos.esFacturacion) {
-            setError("Selecciona envío, facturación o ambos usos.");
+        if (!datos.nombreDestinatario.trim()) {
+            setError("El nombre del destinatario es obligatorio.");
+            return;
+        }
+
+        if (!validarNombreCompleto(datos.nombreDestinatario)) {
+            setError(
+                "El nombre del destinatario debe contener palabras de al menos 3 letras y solo caracteres válidos."
+            );
+            return;
+        }
+
+        const tieneOtraPrincipal = direcciones.some(
+            (d) => d.principal && d.id !== direccion?.id
+        );
+
+        if (
+            datos.principal &&
+            tieneOtraPrincipal &&
+            !window.confirm(
+                "Ya existe otra dirección principal. ¿Deseas sustituirla?"
+            )
+        ) {
             return;
         }
 
@@ -324,62 +311,16 @@ function ModalDireccion({
             return;
         }
 
-        if (!/^[0-9+()\-\s]{10,20}$/.test(datos.telefono.trim())) {
-            setError("Introduce un número telefónico válido.");
-            return;
-        }
-
         if (
-            datos.principalEnvio &&
-            !datos.esEnvio
+            datos.telefono.trim() !== "" &&
+            !/^\d{10}$/.test(datos.telefono.trim())
         ) {
-            setError("Para establecerla como principal, selecciona uso de envío.");
-            return;
-        }
-
-        if (
-            datos.principalFacturacion &&
-            !datos.esFacturacion
-        ) {
-            setError("Para establecerla como principal, selecciona uso de facturación.");
-            return;
-        }
-
-        const tieneOtraPrincipalEnvio = direcciones.some(
-            (d) =>
-                d.principalEnvio &&
-                d.id !== direccion?.id
-        );
-
-        const tieneOtraPrincipalFacturacion = direcciones.some(
-            (d) =>
-                d.principalFacturacion &&
-                d.id !== direccion?.id
-        );
-
-        if (
-            datos.principalEnvio &&
-            tieneOtraPrincipalEnvio &&
-            !window.confirm(
-                "Ya existe otra dirección principal de envío. ¿Deseas sustituirla?"
-            )
-        ) {
-            return;
-        }
-
-        if (
-            datos.principalFacturacion &&
-            tieneOtraPrincipalFacturacion &&
-            !window.confirm(
-                "Ya existe otra dirección principal de facturación. ¿Deseas sustituirla?"
-            )
-        ) {
+            setError("El teléfono debe contener exactamente 10 dígitos.");
             return;
         }
 
         alGuardar({
             ...datos,
-            alias: datos.alias.trim(),
             nombreDestinatario: datos.nombreDestinatario.trim(),
             telefono: datos.telefono.trim(),
             calle: datos.calle.trim(),
@@ -433,16 +374,6 @@ function ModalDireccion({
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <Campo
-                                    id="alias"
-                                    etiqueta="Nombre de la dirección"
-                                    valor={datos.alias}
-                                    cambiar={(v) => actualizar("alias", v)}
-                                    requerido
-                                    maxLength={40}
-                                    placeholder="Ej. Casa, Trabajo"
-                                />
-
-                                <Campo
                                     id="nombreDestinatario"
                                     etiqueta="Nombre del destinatario"
                                     valor={datos.nombreDestinatario}
@@ -456,15 +387,14 @@ function ModalDireccion({
 
                                 <Campo
                                     id="telefono"
-                                    etiqueta="Teléfono de contacto"
+                                    etiqueta="Teléfono"
                                     valor={datos.telefono}
                                     cambiar={(v) =>
-                                        actualizar("telefono", v)
+                                        actualizar("telefono", v.replace(/\D/g, "").slice(0, 10))
                                     }
-                                    requerido
                                     tipo="tel"
-                                    maxLength={20}
-                                    placeholder="10 dígitos"
+                                    maxLength={10}
+                                    placeholder="10 dígitos (opcional)"
                                 />
 
                                 <Campo
@@ -547,6 +477,16 @@ function ModalDireccion({
                                 />
                             </div>
 
+                            <Campo
+                                id="pais"
+                                etiqueta="País"
+                                valor={datos.pais}
+                                cambiar={(v) => actualizar("pais", v)}
+                                requerido
+                                maxLength={100}
+                                placeholder="País"
+                            />
+
                             <div className="mt-4">
                                 <label
                                     htmlFor="referencias"
@@ -571,37 +511,35 @@ function ModalDireccion({
 
                         <div>
                             <h3 className="mb-2 text-base font-semibold text-[#3E4234]">
-                                ¿Para qué quieres utilizar esta dirección?
+                                Dirección principal
                             </h3>
 
                             <p className="mb-4 text-sm leading-relaxed text-gray-500">
-                                Puedes seleccionar una opción o utilizar el mismo domicilio para envío y facturación.
+                                Puedes establecer esta dirección como tu domicilio principal.
+                                Solo puede existir una dirección principal a la vez.
                             </p>
 
-                            <div className="space-y-3">
-                                <SeleccionUso
-                                    titulo="Dirección de envío"
-                                    descripcion="Se utilizará para entregar tus compras."
-                                    marcado={datos.esEnvio}
-                                    cambiar={(v) => actualizar("esEnvio", v)}
-                                    principal={datos.principalEnvio}
-                                    cambiarPrincipal={(v) =>
-                                        actualizar("principalEnvio", v)
-                                    }
-                                />
+                            <div className="rounded-lg border border-[#D6D6CF] p-4">
+                                <label className="flex cursor-pointer items-start gap-3">
+                                    <input
+                                        type="checkbox"
+                                        checked={datos.principal}
+                                        onChange={(e) =>
+                                            actualizar("principal", e.target.checked)
+                                        }
+                                        className="mt-1 h-4 w-4 accent-[#3E4234]"
+                                    />
 
-                                <SeleccionUso
-                                    titulo="Dirección de facturación"
-                                    descripcion="Se utilizará como domicilio asociado a la facturación."
-                                    marcado={datos.esFacturacion}
-                                    cambiar={(v) =>
-                                        actualizar("esFacturacion", v)
-                                    }
-                                    principal={datos.principalFacturacion}
-                                    cambiarPrincipal={(v) =>
-                                        actualizar("principalFacturacion", v)
-                                    }
-                                />
+                                    <span>
+                                        <span className="block text-sm font-semibold text-[#3E4234]">
+                                            Establecer como dirección principal
+                                        </span>
+
+                                        <span className="mt-1 block text-sm leading-relaxed text-gray-500">
+                                            Se identificará como tu domicilio principal en tu cuenta.
+                                        </span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
 
@@ -615,7 +553,7 @@ function ModalDireccion({
                         )}
 
                         <p className="text-xs leading-relaxed text-gray-400">
-                            Los datos se guardarán únicamente en el estado local de esta demostración. No se enviarán a un servidor.
+                            Los datos de la dirección se guardarán en tu cuenta.
                         </p>
                     </div>
 
@@ -642,10 +580,102 @@ function ModalDireccion({
 }
 
 export default function MisDireccionesPage() {
-    const { usuario, autenticado } = useAuth();
+    const { usuario, autenticado, cargando } = useAuth();
 
-    const [direcciones, setDirecciones] =
-        useState<Direccion[]>(direccionesIniciales);
+    const [direcciones, setDirecciones] = useState<Direccion[]>([]);
+    const [cargandoDirecciones, setCargandoDirecciones] = useState(true);
+    const [errorDirecciones, setErrorDirecciones] = useState("");
+
+    useEffect(() => {
+        if (cargando) return;
+
+        if (!autenticado || !usuario) {
+            setCargandoDirecciones(false);
+            return;
+        }
+
+        let cancelado = false;
+
+        async function cargarDirecciones() {
+            try {
+                setCargandoDirecciones(true);
+                setErrorDirecciones("");
+
+                const respuesta = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/clientes/mis-direcciones`,
+                    {
+                        method: "GET",
+                        credentials: "include",
+                    }
+                );
+
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok || !datos.success) {
+                    throw new Error(
+                        datos.response || "No fue posible obtener las direcciones."
+                    );
+                }
+
+                const direccionesMapeadas: Direccion[] =
+                    datos.direcciones.map((direccion: {
+                        id_direccion: number;
+                        nombre_receptor: string;
+                        telefono: string;
+                        calle: string;
+                        numero_exterior: string;
+                        numero_interior: string | null;
+                        colonia: string;
+                        codigo_postal: string;
+                        municipio: string;
+                        estado: string;
+                        pais: string | null;
+                        referencias: string | null;
+                        principal: boolean;
+                    }) => (
+
+                        {
+                            id: direccion.id_direccion,
+                            nombreDestinatario: direccion.nombre_receptor,
+                            telefono: direccion.telefono ?? "",
+                            calle: direccion.calle,
+                            numeroExterior: direccion.numero_exterior,
+                            numeroInterior: direccion.numero_interior ?? "",
+                            colonia: direccion.colonia,
+                            codigoPostal: direccion.codigo_postal,
+                            ciudad: direccion.municipio,
+                            estado: direccion.estado,
+                            pais: direccion.pais ?? "México",
+                            referencias: direccion.referencias ?? "",
+                            principal: direccion.principal,
+                        }
+
+                    ));
+
+                if (!cancelado) {
+                    setDirecciones(direccionesMapeadas);
+                }
+            } catch (error) {
+                if (!cancelado) {
+                    setErrorDirecciones(
+                        error instanceof Error
+                            ? error.message
+                            : "Ocurrió un error al cargar las direcciones."
+                    );
+                }
+            } finally {
+                if (!cancelado) {
+                    setCargandoDirecciones(false);
+                }
+            }
+        }
+
+        cargarDirecciones();
+
+        return () => {
+            cancelado = true;
+        };
+    }, [cargando, autenticado, usuario]);
 
     const [modalAbierto, setModalAbierto] = useState(false);
     const [direccionEditar, setDireccionEditar] =
@@ -654,6 +684,16 @@ export default function MisDireccionesPage() {
         "TODAS" | "ENVIO" | "FACTURACION"
     >("TODAS");
     const [mensaje, setMensaje] = useState("");
+
+    if (cargando) {
+        return (
+            <main className="flex min-h-screen items-center justify-center px-6">
+                <p className="text-sm text-gray-600">
+                    Verificando sesión...
+                </p>
+            </main>
+        );
+    }
 
     if (!autenticado || !usuario) {
         return (
@@ -682,89 +722,203 @@ export default function MisDireccionesPage() {
         setMensaje("");
     }
 
-    function guardarDireccion(datos: FormularioDireccion) {
-        if (direccionEditar) {
-            setDirecciones((actuales) =>
-                actuales.map((d) => {
-                    if (d.id === direccionEditar.id) {
-                        return {
-                            ...d,
-                            ...datos,
-                            principalEnvio:
-                                datos.esEnvio && datos.principalEnvio,
-                            principalFacturacion:
-                                datos.esFacturacion &&
-                                datos.principalFacturacion,
-                        };
-                    }
 
-                    return {
-                        ...d,
-                        principalEnvio: datos.principalEnvio
-                            ? false
-                            : d.principalEnvio,
-                        principalFacturacion: datos.principalFacturacion
-                            ? false
-                            : d.principalFacturacion,
-                    };
-                })
+    async function guardarDireccion(datos: FormularioDireccion) {
+        const datosNormalizados: FormularioDireccion = {
+            ...datos,
+            nombreDestinatario: datos.nombreDestinatario.trim(),
+            telefono: datos.telefono.trim(),
+            calle: datos.calle.trim(),
+            numeroExterior: datos.numeroExterior.trim(),
+            numeroInterior: datos.numeroInterior.trim(),
+            colonia: datos.colonia.trim(),
+            codigoPostal: datos.codigoPostal.trim(),
+            ciudad: datos.ciudad.trim(),
+            estado: datos.estado.trim(),
+            referencias: datos.referencias.trim(),
+        };
+
+        if (direccionEditar) {
+            try {
+                const respuesta = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/clientes/mis-direcciones/${direccionEditar.id}`,
+                    {
+                        method: "PUT",
+                        credentials: "include",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            nombreReceptor: datosNormalizados.nombreDestinatario,
+                            telefono: datosNormalizados.telefono,
+                            calle: datosNormalizados.calle,
+                            numeroExterior: datosNormalizados.numeroExterior,
+                            numeroInterior: datosNormalizados.numeroInterior,
+                            colonia: datosNormalizados.colonia,
+                            codigoPostal: datosNormalizados.codigoPostal,
+                            municipio: datosNormalizados.ciudad,
+                            estado: datosNormalizados.estado,
+                            pais: datosNormalizados.pais,
+                            referencias: datosNormalizados.referencias,
+                            principal: datosNormalizados.principal,
+                        }),
+                    }
+                );
+
+                const resultado = await respuesta.json();
+
+                if (!respuesta.ok || !resultado.success) {
+                    throw new Error(
+                        resultado.response || "No fue posible actualizar la dirección."
+                    );
+                }
+
+                setDirecciones((actuales) =>
+                    actuales.map((d) => {
+                        if (d.id === direccionEditar.id) {
+                            return { ...d, ...datosNormalizados };
+                        }
+
+                        if (datosNormalizados.principal) {
+                            return { ...d, principal: false };
+                        }
+
+                        return d;
+                    })
+                );
+
+                setMensaje("La dirección se actualizó correctamente.");
+                setModalAbierto(false);
+                setDireccionEditar(null);
+
+            } catch (error) {
+                setMensaje(
+                    error instanceof Error
+                        ? error.message
+                        : "Ocurrió un error al actualizar la dirección."
+                );
+            }
+
+            return;
+        }
+
+        try {
+            const respuesta = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/clientes/mis-direcciones`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        nombreReceptor: datosNormalizados.nombreDestinatario,
+                        telefono: datosNormalizados.telefono,
+                        calle: datosNormalizados.calle,
+                        numeroExterior: datosNormalizados.numeroExterior,
+                        numeroInterior: datosNormalizados.numeroInterior,
+                        colonia: datosNormalizados.colonia,
+                        codigoPostal: datosNormalizados.codigoPostal,
+                        municipio: datosNormalizados.ciudad,
+                        estado: datosNormalizados.estado,
+                        pais: datosNormalizados.pais,
+                        referencias: datosNormalizados.referencias,
+                    }),
+                }
             );
 
-            setMensaje("La dirección se actualizó correctamente.");
-        } else {
+            const resultado = await respuesta.json();
+
+            if (!respuesta.ok || !resultado.success) {
+                throw new Error(
+                    resultado.response || "No fue posible guardar la dirección."
+                );
+            }
+
             const nuevaDireccion: Direccion = {
-                ...datos,
-                id: Date.now(),
-                principalEnvio: datos.esEnvio && datos.principalEnvio,
-                principalFacturacion:
-                    datos.esFacturacion && datos.principalFacturacion,
+                ...datosNormalizados,
+                id: resultado.direccion.id_direccion,
             };
 
             setDirecciones((actuales) => [
-                ...actuales.map((d) => ({
-                    ...d,
-                    principalEnvio: datos.principalEnvio
-                        ? false
-                        : d.principalEnvio,
-                    principalFacturacion: datos.principalFacturacion
-                        ? false
-                        : d.principalFacturacion,
-                })),
+                ...actuales.map((d) =>
+                    datosNormalizados.principal
+                        ? { ...d, principal: false }
+                        : d
+                ),
                 nuevaDireccion,
             ]);
 
             setMensaje("La dirección se agregó correctamente.");
+            setModalAbierto(false);
+            setDireccionEditar(null);
+        } catch (error) {
+            setMensaje(
+                error instanceof Error
+                    ? error.message
+                    : "Ocurrió un error al guardar la dirección."
+            );
         }
-
-        setModalAbierto(false);
-        setDireccionEditar(null);
     }
 
-    function eliminarDireccion(direccion: Direccion) {
+
+    async function eliminarDireccion(direccion: Direccion) {
+        const nombreDireccion = direccion.principal
+            ? "Dirección principal"
+            : "Dirección alternativa";
+
         const confirmado = window.confirm(
-            `¿Deseas eliminar la dirección "${direccion.alias}"?`
+            `¿Deseas eliminar la dirección "${nombreDireccion}"?`
         );
 
         if (!confirmado) return;
 
-        setDirecciones((actuales) =>
-            actuales.filter((d) => d.id !== direccion.id)
-        );
+        try {
+            const respuesta = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/clientes/mis-direcciones/${direccion.id}`,
+                {
+                    method: "DELETE",
+                    credentials: "include",
+                }
+            );
 
-        setMensaje(
-            `La dirección "${direccion.alias}" se eliminó de esta demostración.`
-        );
+            const resultado = await respuesta.json();
+
+            if (!respuesta.ok || !resultado.success) {
+                throw new Error(
+                    resultado.response || "No fue posible eliminar la dirección."
+                );
+            }
+
+            setDirecciones((actuales) =>
+                actuales.filter((d) => d.id !== direccion.id)
+            );
+
+            setMensaje(
+                `La dirección "${nombreDireccion}" se eliminó correctamente.`
+            );
+
+        } catch (error) {
+            setMensaje(
+                error instanceof Error
+                    ? error.message
+                    : "Ocurrió un error al eliminar la dirección."
+            );
+        }
     }
 
     const direccionesFiltradas = direcciones.filter((direccion) => {
-        if (filtro === "ENVIO") return direccion.esEnvio;
-        if (filtro === "FACTURACION") return direccion.esFacturacion;
+        if (filtro === "ENVIO") return !direccion.principal;
+        if (filtro === "FACTURACION") return direccion.principal;
         return true;
     });
 
-    const totalEnvio = direcciones.filter((d) => d.esEnvio).length;
+    const totalEnvio = direcciones.filter(
+        (d) => !d.principal
+    ).length;
+
     const totalFacturacion = direcciones.filter(
-        (d) => d.esFacturacion
+        (d) => d.principal
     ).length;
 
     return (
@@ -774,263 +928,259 @@ export default function MisDireccionesPage() {
 
                 <div className="min-w-0 w-full flex-1 md:pl-8">
                     <div className="mx-auto w-full max-w-5xl">
-                        <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                                <h1 className="text-3xl font-semibold text-[#3E4234]">
-                                    Mis direcciones
-                                </h1>
-                                <p className="mt-2 text-gray-600">
-                                    Administra tus direcciones de envío y facturación.
+                        {cargandoDirecciones ? (
+                            <div className="py-12 text-center">
+                                <p className="text-sm text-gray-600">
+                                    Cargando tus direcciones...
                                 </p>
                             </div>
-
-                            <button
-                                type="button"
-                                onClick={abrirNuevaDireccion}
-                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#3E4234] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#525744]"
-                            >
-                                <Icono tipo="mas" className="h-4 w-4" />
-                                Agregar dirección
-                            </button>
-                        </header>
-
-                        {mensaje && (
-                            <div
-                                role="status"
-                                className="mb-6 flex items-start justify-between gap-3 rounded-lg border border-[#D6D6CF] bg-[#F5F5F2] p-4 text-sm leading-relaxed text-[#3E4234]"
-                            >
-                                <p>{mensaje}</p>
-                                <button
-                                    type="button"
-                                    onClick={() => setMensaje("")}
-                                    aria-label="Cerrar mensaje"
-                                    className="shrink-0 rounded p-1 hover:bg-white"
-                                >
-                                    <Icono tipo="cerrar" />
-                                </button>
-                            </div>
-                        )}
-
-                        <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <div className="rounded-lg border border-[#D6D6CF] bg-white p-4 shadow-sm">
-                                <p className="text-sm text-gray-500">
-                                    Direcciones guardadas
-                                </p>
-                                <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
-                                    {direcciones.length}
-                                </p>
-                            </div>
-
-                            <div className="rounded-lg border border-[#D6D6CF] bg-white p-4 shadow-sm">
-                                <p className="text-sm text-gray-500">
-                                    Direcciones de envío
-                                </p>
-                                <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
-                                    {totalEnvio}
-                                </p>
-                            </div>
-
-                            <div className="rounded-lg border border-[#D6D6CF] bg-white p-4 shadow-sm">
-                                <p className="text-sm text-gray-500">
-                                    Direcciones de facturación
-                                </p>
-                                <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
-                                    {totalFacturacion}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="mb-5 flex flex-wrap gap-2">
-                            {[
-                                { valor: "TODAS", texto: "Todas" },
-                                { valor: "ENVIO", texto: "Envío" },
-                                {
-                                    valor: "FACTURACION",
-                                    texto: "Facturación",
-                                },
-                            ].map((opcion) => (
-                                <button
-                                    key={opcion.valor}
-                                    type="button"
-                                    onClick={() =>
-                                        setFiltro(
-                                            opcion.valor as typeof filtro
-                                        )
-                                    }
-                                    className={`rounded-full border px-4 py-2 text-sm transition ${
-                                        filtro === opcion.valor
-                                            ? "border-[#3E4234] bg-[#3E4234] text-white"
-                                            : "border-[#D6D6CF] bg-white text-[#3E4234] hover:bg-[#F5F5F2]"
-                                    }`}
-                                >
-                                    {opcion.texto}
-                                </button>
-                            ))}
-                        </div>
-
-                        <section className="space-y-4">
-                            {direccionesFiltradas.length === 0 ? (
-                                <div className="rounded-xl border border-[#D6D6CF] bg-white px-5 py-12 text-center">
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#F1F1EF] text-[#6B705C]">
-                                        <Icono tipo="ubicacion" className="h-7 w-7" />
+                        ) : (
+                            <>
+                                <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                    <div>
+                                        <h1 className="text-3xl font-semibold text-[#3E4234]">
+                                            Mis direcciones
+                                        </h1>
+                                        <p className="mt-2 text-gray-600">
+                                            Administra tus direcciones de envío y facturación.
+                                        </p>
                                     </div>
 
-                                    <h2 className="mt-4 text-lg font-semibold text-[#3E4234]">
-                                        No hay direcciones en esta categoría
-                                    </h2>
+                                    {direcciones.length < 3 && (
+                                        <button
+                                            type="button"
+                                            onClick={abrirNuevaDireccion}
+                                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#3E4234] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#525744]"
+                                        >
+                                            <Icono tipo="mas" className="h-4 w-4" />
+                                            Agregar dirección
+                                        </button>
+                                    )}
+                                </header>
 
-                                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-500">
-                                        Agrega una dirección y selecciona si quieres utilizarla para tus envíos, tu facturación o ambas funciones.
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={abrirNuevaDireccion}
-                                        className="mt-5 rounded-lg bg-[#3E4234] px-5 py-3 text-sm font-medium text-white hover:bg-[#525744]"
+                                {mensaje && (
+                                    <div
+                                        role="status"
+                                        className="mb-6 flex items-start justify-between gap-3 rounded-lg border border-[#D6D6CF] bg-[#F5F5F2] p-4 text-sm leading-relaxed text-[#3E4234]"
                                     >
-                                        Agregar dirección
-                                    </button>
+                                        <p>{mensaje}</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMensaje("")}
+                                            aria-label="Cerrar mensaje"
+                                            className="shrink-0 rounded p-1 hover:bg-white"
+                                        >
+                                            <Icono tipo="cerrar" />
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                    <div className="rounded-lg border border-[#D6D6CF] bg-white p-4 shadow-sm">
+                                        <p className="text-sm text-gray-500">
+                                            Direcciones guardadas
+                                        </p>
+                                        <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
+                                            {direcciones.length}
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-lg border border-[#D6D6CF] bg-white p-4 shadow-sm">
+                                        <p className="text-sm text-gray-500">
+                                            Direcciones de envío
+                                        </p>
+                                        <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
+                                            {totalEnvio}
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-lg border border-[#D6D6CF] bg-white p-4 shadow-sm">
+                                        <p className="text-sm text-gray-500">
+                                            Direcciones de facturación
+                                        </p>
+                                        <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
+                                            {totalFacturacion}
+                                        </p>
+                                    </div>
                                 </div>
-                            ) : (
-                                direccionesFiltradas.map((direccion) => (
-                                    <article
-                                        key={direccion.id}
-                                        className="overflow-hidden rounded-xl border border-[#D6D6CF] bg-white shadow-sm"
-                                    >
-                                        <header className="flex flex-col gap-3 border-b border-[#D6D6CF] bg-[#F5F5F2] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                            <div className="flex min-w-0 items-center gap-3">
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-[#6B705C]">
-                                                    <Icono
-                                                        tipo="casa"
-                                                        className="h-6 w-6"
-                                                    />
-                                                </div>
 
-                                                <div className="min-w-0">
-                                                    <h2 className="break-words font-semibold text-[#3E4234]">
-                                                        {direccion.alias}
-                                                    </h2>
+                                <div className="mb-5 flex flex-wrap gap-2">
+                                    {[
+                                        { valor: "TODAS", texto: "Todas" },
+                                        { valor: "ENVIO", texto: "Envío" },
+                                        {
+                                            valor: "FACTURACION",
+                                            texto: "Facturación",
+                                        },
+                                    ].map((opcion) => (
+                                        <button
+                                            key={opcion.valor}
+                                            type="button"
+                                            onClick={() =>
+                                                setFiltro(
+                                                    opcion.valor as typeof filtro
+                                                )
+                                            }
+                                            className={`rounded-full border px-4 py-2 text-sm transition ${filtro === opcion.valor
+                                                ? "border-[#3E4234] bg-[#3E4234] text-white"
+                                                : "border-[#D6D6CF] bg-white text-[#3E4234] hover:bg-[#F5F5F2]"
+                                                }`}
+                                        >
+                                            {opcion.texto}
+                                        </button>
+                                    ))}
+                                </div>
 
-                                                    <p className="mt-1 text-sm text-gray-500">
-                                                        {direccion.nombreDestinatario}
-                                                    </p>
-                                                </div>
+                                <section className="space-y-4">
+                                    {direccionesFiltradas.length === 0 ? (
+                                        <div className="rounded-xl border border-[#D6D6CF] bg-white px-5 py-12 text-center">
+                                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#F1F1EF] text-[#6B705C]">
+                                                <Icono tipo="ubicacion" className="h-7 w-7" />
                                             </div>
 
-                                            {direccion.principalEnvio ||
-                                            direccion.principalFacturacion ? (
-                                                <Etiqueta color="gris">
-                                                    Dirección principal
-                                                </Etiqueta>
-                                            ) : null}
-                                        </header>
+                                            <h2 className="mt-4 text-lg font-semibold text-[#3E4234]">
+                                                No hay direcciones en esta categoría
+                                            </h2>
 
-                                        <div className="p-5">
-                                            <div className="flex items-start gap-3">
-                                                <Icono
-                                                    tipo="ubicacion"
-                                                    className="mt-0.5 h-5 w-5 shrink-0 text-[#6B705C]"
-                                                />
+                                            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-500">
+                                                Agrega una dirección y selecciona si quieres utilizarla para tus envíos, tu facturación o ambas funciones.
+                                            </p>
 
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="break-words text-sm leading-relaxed text-[#3E4234]">
-                                                        {direccion.calle}{" "}
-                                                        {direccion.numeroExterior}
-                                                        {direccion.numeroInterior
-                                                            ? `, Int. ${direccion.numeroInterior}`
-                                                            : ""}
-                                                    </p>
-
-                                                    <p className="mt-1 break-words text-sm leading-relaxed text-gray-600">
-                                                        Col. {direccion.colonia},{" "}
-                                                        C.P. {direccion.codigoPostal}
-                                                    </p>
-
-                                                    <p className="break-words text-sm leading-relaxed text-gray-600">
-                                                        {direccion.ciudad},{" "}
-                                                        {direccion.estado}
-                                                    </p>
-
-                                                    <p className="mt-2 text-sm text-gray-500">
-                                                        Tel. {direccion.telefono}
-                                                    </p>
-
-                                                    {direccion.referencias && (
-                                                        <p className="mt-2 break-words text-sm leading-relaxed text-gray-500">
-                                                            Referencias:{" "}
-                                                            {direccion.referencias}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E5E5E0] pt-4">
-                                                {direccion.esEnvio && (
-                                                    <Etiqueta color="azul">
-                                                        <span className="mr-1.5">
-                                                            Envío
-                                                        </span>
-                                                        {direccion.principalEnvio &&
-                                                            "· Principal"}
-                                                    </Etiqueta>
-                                                )}
-
-                                                {direccion.esFacturacion && (
-                                                    <Etiqueta color="verde">
-                                                        <span className="mr-1.5">
-                                                            Facturación
-                                                        </span>
-                                                        {direccion.principalFacturacion &&
-                                                            "· Principal"}
-                                                    </Etiqueta>
-                                                )}
-                                            </div>
-
-                                            <div className="mt-5 flex flex-col gap-2 border-t border-[#E5E5E0] pt-4 sm:flex-row sm:justify-end">
+                                            {direcciones.length < 3 && (
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        abrirEdicion(direccion)
-                                                    }
-                                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D6D6CF] px-4 py-2.5 text-sm font-medium text-[#3E4234] transition hover:bg-[#F5F5F2]"
+                                                    onClick={abrirNuevaDireccion}
+                                                    className="mt-5 rounded-lg bg-[#3E4234] px-5 py-3 text-sm font-medium text-white hover:bg-[#525744]"
                                                 >
-                                                    <Icono
-                                                        tipo="editar"
-                                                        className="h-4 w-4"
-                                                    />
-                                                    Editar
+                                                    Agregar dirección
                                                 </button>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        eliminarDireccion(
-                                                            direccion
-                                                        )
-                                                    }
-                                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
-                                                >
-                                                    <Icono
-                                                        tipo="eliminar"
-                                                        className="h-4 w-4"
-                                                    />
-                                                    Eliminar
-                                                </button>
-                                            </div>
+                                            )}
                                         </div>
-                                    </article>
-                                ))
-                            )}
-                        </section>
+                                    ) : (
+                                        direccionesFiltradas.map((direccion) => (
+                                            <article
+                                                key={direccion.id}
+                                                className="overflow-hidden rounded-xl border border-[#D6D6CF] bg-white shadow-sm"
+                                            >
+                                                <header className="flex flex-col gap-3 border-b border-[#D6D6CF] bg-[#F5F5F2] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-[#6B705C]">
+                                                            <Icono
+                                                                tipo="casa"
+                                                                className="h-6 w-6"
+                                                            />
+                                                        </div>
 
-                        <div className="mt-5 rounded-lg bg-[#F5F5F2] p-4">
-                            <p className="text-sm leading-relaxed text-gray-600">
-                                <span className="font-semibold text-[#3E4234]">
-                                    Importante:
-                                </span>{" "}
-                                puedes usar la misma dirección para envío y facturación, o mantener domicilios independientes. Los cambios de esta demostración se pierden al recargar la página.
-                            </p>
-                        </div>
+                                                        <div className="min-w-0">
+                                                            <h2 className="break-words font-semibold text-[#3E4234]">
+                                                                {direccion.principal ? "Dirección principal" : "Dirección alternativa"}
+                                                            </h2>
+
+                                                            <p className="mt-1 text-sm text-gray-500">
+                                                                {direccion.nombreDestinatario}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </header>
+
+                                                <div className="p-5">
+                                                    <div className="flex items-start gap-3">
+                                                        <Icono
+                                                            tipo="ubicacion"
+                                                            className="mt-0.5 h-5 w-5 shrink-0 text-[#6B705C]"
+                                                        />
+
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="break-words text-sm leading-relaxed text-[#3E4234]">
+                                                                {direccion.calle}{" "}
+                                                                {direccion.numeroExterior}
+                                                                {direccion.numeroInterior
+                                                                    ? `, Int. ${direccion.numeroInterior}`
+                                                                    : ""}
+                                                            </p>
+
+                                                            <p className="mt-1 break-words text-sm leading-relaxed text-gray-600">
+                                                                Col. {direccion.colonia},{" "}
+                                                                C.P. {direccion.codigoPostal}
+                                                            </p>
+
+                                                            <p className="break-words text-sm leading-relaxed text-gray-600">
+                                                                {direccion.ciudad},{" "}
+                                                                {direccion.estado}
+                                                            </p>
+
+                                                            <p className="mt-2 text-sm text-gray-500">
+                                                                Tel. {direccion.telefono}
+                                                            </p>
+
+                                                            {direccion.referencias && (
+                                                                <p className="mt-2 break-words text-sm leading-relaxed text-gray-500">
+                                                                    Referencias:{" "}
+                                                                    {direccion.referencias}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E5E5E0] pt-4">
+                                                        {direccion.principal ? (
+                                                            <Etiqueta color="verde">
+                                                                Facturación
+                                                            </Etiqueta>
+                                                        ) : (
+                                                            <Etiqueta color="azul">
+                                                                Envío
+                                                            </Etiqueta>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="mt-5 flex flex-col gap-2 border-t border-[#E5E5E0] pt-4 sm:flex-row sm:justify-end">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                abrirEdicion(direccion)
+                                                            }
+                                                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D6D6CF] px-4 py-2.5 text-sm font-medium text-[#3E4234] transition hover:bg-[#F5F5F2]"
+                                                        >
+                                                            <Icono
+                                                                tipo="editar"
+                                                                className="h-4 w-4"
+                                                            />
+                                                            Editar
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                eliminarDireccion(
+                                                                    direccion
+                                                                )
+                                                            }
+                                                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                                                        >
+                                                            <Icono
+                                                                tipo="eliminar"
+                                                                className="h-4 w-4"
+                                                            />
+                                                            Eliminar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </article>
+                                        ))
+                                    )}
+                                </section>
+
+                                <div className="mt-5 rounded-lg bg-[#F5F5F2] p-4">
+                                    <p className="text-sm leading-relaxed text-gray-600">
+                                        <span className="font-semibold text-[#3E4234]">
+                                            Importante:
+                                        </span>{" "}
+                                        puedes usar la misma dirección para envío y facturación, o mantener domicilios independientes. Los cambios de esta demostración se pierden al recargar la página.
+                                    </p>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>
