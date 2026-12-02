@@ -146,6 +146,11 @@ export default function CheckoutPage() {
     const [pedidoConfirmado, setPedidoConfirmado] =
         useState<RespuestaCheckout["data"] | null>(null);
 
+    // Conservar las imágenes de los productos comprados.
+    const [imagenesPedido, setImagenesPedido] = useState<
+        { idVariante: number; imagen: string }[]
+    >([]);
+
     const [mostrarModalPedido, setMostrarModalPedido] = useState(false);
 
     const [direccionPedido, setDireccionPedido] =
@@ -162,8 +167,41 @@ export default function CheckoutPage() {
         }));
     };
 
+    // Convertir una imagen a Base64 para incluirla en el PDF.
+    const obtenerImagenBase64 = async (
+        url: string
+    ): Promise<string | null> => {
+        try {
+            const respuesta = await fetch(url);
+
+            if (!respuesta.ok) {
+                return null;
+            }
+
+            const blob = await respuesta.blob();
+            const imagen = await createImageBitmap(blob);
+
+            const canvas = document.createElement("canvas");
+            canvas.width = imagen.width;
+            canvas.height = imagen.height;
+
+            const contexto = canvas.getContext("2d");
+
+            if (!contexto) {
+                return null;
+            }
+
+            contexto.drawImage(imagen, 0, 0);
+
+            return canvas.toDataURL("image/png");
+        } catch (error) {
+            console.error("No fue posible cargar una imagen para el PDF:", error);
+            return null;
+        }
+    };
+
     // Generar comprobante del pedido en PDF.
-    const generarPDFPedido = () => {
+    const generarPDFPedido = async () => {
         if (!pedidoConfirmado || !direccionPedido || !metodoPagoPedido) {
             return;
         }
@@ -250,26 +288,83 @@ export default function CheckoutPage() {
         documento.text(`Método: ${metodoPagoPedido.nombre}`, 14, posicionY);
         documento.text(`Estado del pago: ${pago.estado}`, 14, posicionY + 6);
 
+        // Preparar las imágenes de los productos para el PDF.
+        const imagenesBase64 = await Promise.all(
+            imagenesPedido.map(async (item) => ({
+                idVariante: item.idVariante,
+                imagen: await obtenerImagenBase64(item.imagen),
+            }))
+        );
+
         // Tabla de productos.
         autoTable(documento, {
             startY: posicionY + 13,
-            head: [["Producto", "SKU", "Cantidad", "Precio unitario", "Importe"]],
+
+            head: [[
+                "Imagen",
+                "Producto",
+                "SKU",
+                "Cantidad",
+                "Precio unitario",
+                "Importe",
+            ]],
+
             body: pedidoConfirmado.detalles.map((item) => [
+                "",
                 item.nombre,
                 item.sku,
                 String(item.cantidad),
                 `$${item.precioUnitario.toFixed(2)}`,
                 `$${item.subtotal.toFixed(2)}`,
             ]),
+
             theme: "grid",
+
             headStyles: {
                 fillColor: colorPrincipal,
                 textColor: [255, 255, 255],
                 fontSize: 8,
             },
+
             styles: {
                 fontSize: 8,
                 cellPadding: 3,
+            },
+
+            columnStyles: {
+                0: {
+                    cellWidth: 20,
+                },
+            },
+
+            didParseCell: (datos) => {
+                if (datos.section === "body" && datos.column.index === 0) {
+                    datos.cell.styles.minCellHeight = 20;
+                }
+            },
+
+            didDrawCell: (datos) => {
+                if (
+                    datos.section === "body" &&
+                    datos.column.index === 0
+                ) {
+                    const item = pedidoConfirmado.detalles[datos.row.index];
+
+                    const imagen = imagenesBase64.find(
+                        (imagen) => imagen.idVariante === item.idVariante
+                    )?.imagen;
+
+                    if (imagen) {
+                        documento.addImage(
+                            imagen,
+                            "PNG",
+                            datos.cell.x + 3,
+                            datos.cell.y + 3,
+                            14,
+                            14
+                        );
+                    }
+                }
             },
         });
 
@@ -383,6 +478,14 @@ export default function CheckoutPage() {
                 metodosPago.find(
                     (metodo) => metodo.id_metodo_pago === metodoPagoSeleccionado
                 ) ?? null
+            );
+
+            // Conservar las imágenes de los productos comprados.
+            setImagenesPedido(
+                items.map((item) => ({
+                    idVariante: item.idVariante,
+                    imagen: item.imagen,
+                }))
             );
 
             setPedidoConfirmado(datos.data);
@@ -950,20 +1053,23 @@ export default function CheckoutPage() {
                                 key={item.idVariante}
                                 className="flex justify-between items-center gap-4 border-b border-gray-200 pb-4"
                             >
-                                <div>
-                                    <p className="font-semibold text-[#3E4234]">
-                                        {item.nombre}
-                                    </p>
+                                <div className="flex items-center gap-3">
+                                    <img
+                                        src={item.imagen}
+                                        alt={item.nombre}
+                                        className="w-16 h-16 object-contain rounded-md border border-gray-200"
+                                    />
 
-                                    <p className="text-sm text-gray-600">
-                                        Cantidad: {item.cantidad}
-                                    </p>
+                                    <div>
+                                        <p>{item.nombre}</p>
+                                        <p>Cantidad: {item.cantidad}</p>
+                                    </div>
                                 </div>
 
-                                <p className="font-medium text-[#3E4234]">
+                                <p>
                                     ${(item.precio * item.cantidad).toLocaleString("en-US", {
                                         minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2
+                                        maximumFractionDigits: 2,
                                     })}
                                 </p>
                             </div>
@@ -1153,6 +1259,7 @@ export default function CheckoutPage() {
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b border-gray-300 text-left">
+                                                <th className="py-2">Imagen</th>
                                                 <th className="py-2">Producto</th>
                                                 <th className="py-2">SKU</th>
                                                 <th className="py-2 text-center">Cant.</th>
@@ -1161,28 +1268,44 @@ export default function CheckoutPage() {
                                         </thead>
 
                                         <tbody>
-                                            {pedidoConfirmado.detalles.map((item) => (
-                                                <tr
-                                                    key={item.idVariante}
-                                                    className="border-b border-gray-200"
-                                                >
-                                                    <td className="py-3 pr-2">
-                                                        {item.nombre}
-                                                    </td>
+                                            {pedidoConfirmado.detalles.map((item) => {
+                                                const imagen = imagenesPedido.find(
+                                                    (imagen) => imagen.idVariante === item.idVariante
+                                                )?.imagen;
 
-                                                    <td className="py-3 pr-2">
-                                                        {item.sku}
-                                                    </td>
+                                                return (
+                                                    <tr
+                                                        key={item.idVariante}
+                                                        className="border-b border-gray-200"
+                                                    >
+                                                        <td className="py-3 pr-2">
+                                                            {imagen && (
+                                                                <img
+                                                                    src={imagen}
+                                                                    alt={item.nombre}
+                                                                    className="w-14 h-14 object-contain rounded-md border border-gray-200"
+                                                                />
+                                                            )}
+                                                        </td>
 
-                                                    <td className="py-3 text-center">
-                                                        {item.cantidad}
-                                                    </td>
+                                                        <td className="py-3 pr-2">
+                                                            {item.nombre}
+                                                        </td>
 
-                                                    <td className="py-3 text-right whitespace-nowrap">
-                                                        ${item.subtotal.toFixed(2)}
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                                        <td className="py-3 pr-2">
+                                                            {item.sku}
+                                                        </td>
+
+                                                        <td className="py-3 text-center">
+                                                            {item.cantidad}
+                                                        </td>
+
+                                                        <td className="py-3 text-right whitespace-nowrap">
+                                                            ${item.subtotal.toFixed(2)}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
                                         </tbody>
                                     </table>
                                 </div>

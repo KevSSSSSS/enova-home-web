@@ -691,12 +691,36 @@ setTimeout(() => {
                                     ENVIADO
                                 </option>
 
+                                <option value="ENVIO PARCIAL">
+                                    ENVIO PARCIAL
+                                </option>
+
                                 <option value="ENTREGADO">
                                     ENTREGADO
                                 </option>
 
                                 <option value="CANCELADO">
                                     CANCELADO
+                                </option>
+
+                                <option value="CANCELACION PARCIAL">
+                                    CANCELACION PARCIAL
+                                </option>
+
+                                <option value="DEVOLUCION">
+                                    DEVOLUCION
+                                </option>
+
+                                <option value="DEVOLUCION PARCIAL">
+                                    DEVOLUCION PARCIAL
+                                </option>
+
+                                <option value="REEMBOLSO">
+                                    REEMBOLSO
+                                </option>
+
+                                <option value="REEMBOLSO PARCIAL">
+                                    REEMBOLSO PARCIAL
                                 </option>
 
                             </select>
