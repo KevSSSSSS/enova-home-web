@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
 import SidebarCliente from "../components/SidebarCliente";
 
@@ -17,32 +17,17 @@ type MetodoPago = {
     predeterminado: boolean;
 };
 
-const metodosIniciales: MetodoPago[] = [
-    {
-        id: 1,
-        tipo: "CREDITO",
-        nombre: "Tarjeta de crédito",
-        marca: "Visa",
-        ultimosDigitos: "4821",
-        vencimiento: "08/28",
-        predeterminado: false,
-    },
-    {
-        id: 2,
-        tipo: "DEBITO",
-        nombre: "Tarjeta de débito",
-        marca: "Mastercard",
-        ultimosDigitos: "7362",
-        vencimiento: "11/27",
-        predeterminado: false,
-    },
-    {
-        id: 3,
-        tipo: "PAYPAL",
-        nombre: "PayPal",
-        predeterminado: true,
-    },
-];
+type MetodoPagoAPI = {
+    id_pago_cliente: number;
+    id_cliente: number;
+    tipo: TipoMetodo;
+    marca: string | null;
+    ultimos_digitos: string | null;
+    vencimiento: string | null;
+    predeterminado: boolean;
+    activo: boolean;
+};
+
 
 function IconoTarjeta() {
     return (
@@ -119,8 +104,8 @@ function IconoMetodo({ tipo }: { tipo: TipoMetodo }) {
 export default function MetodosPagoPage() {
     const { usuario, autenticado } = useAuth();
 
-    const [metodos, setMetodos] =
-        useState<MetodoPago[]>(metodosIniciales);
+    const [metodos, setMetodos] = useState<MetodoPago[]>([]);
+    const [cargando, setCargando] = useState(true);
 
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [tipoNuevo, setTipoNuevo] = useState<TipoMetodo>("CREDITO");
@@ -134,58 +119,203 @@ export default function MetodosPagoPage() {
         (metodo) => metodo.tipo === "PAYPAL"
     );
 
-    function establecerPredeterminado(id: number) {
-        setMetodos((actuales) =>
-            actuales.map((metodo) => ({
-                ...metodo,
-                predeterminado: metodo.id === id,
-            }))
-        );
 
+    useEffect(() => {
+        if (!autenticado || !usuario) return;
+
+        const obtenerMetodosPago = async () => {
+            try {
+                setCargando(true);
+                setError("");
+
+                const respuesta = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/mis-metodos-pago`,
+                    {
+                        method: "GET",
+                        credentials: "include",
+                    }
+                );
+
+                const data = await respuesta.json();
+
+                if (!respuesta.ok || !data.success) {
+                    throw new Error(
+                        data.response || "Error al obtener los métodos de pago."
+                    );
+                }
+
+                const metodosAdaptados: MetodoPago[] =
+                    (data.metodosPago as MetodoPagoAPI[]).map((metodo) => ({
+                        id: metodo.id_pago_cliente,
+                        tipo: metodo.tipo,
+                        nombre:
+                            metodo.tipo === "CREDITO"
+                                ? "Tarjeta de crédito"
+                                : metodo.tipo === "DEBITO"
+                                    ? "Tarjeta de débito"
+                                    : "PayPal",
+                        marca: metodo.marca ?? undefined,
+                        ultimosDigitos: metodo.ultimos_digitos ?? undefined,
+                        vencimiento: metodo.vencimiento ?? undefined,
+                        predeterminado: metodo.predeterminado,
+                    }));
+
+                setMetodos(metodosAdaptados);
+            } catch (error) {
+                console.error("Error al obtener métodos de pago:", error);
+
+                setError(
+                    error instanceof Error
+                        ? error.message
+                        : "No fue posible obtener los métodos de pago."
+                );
+            } finally {
+                setCargando(false);
+            }
+        };
+
+        obtenerMetodosPago();
+    }, [autenticado, usuario]);
+
+
+
+    async function establecerPredeterminado(id: number) {
         setError("");
-        setMensaje(
-            "Método predeterminado actualizado en esta demostración."
-        );
+        setMensaje("");
+
+        try {
+            const respuesta = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/mis-metodos-pago/${id}/predeterminado`,
+                {
+                    method: "PUT",
+                    credentials: "include",
+                }
+            );
+
+            const data = await respuesta.json();
+
+            if (!respuesta.ok || !data.success) {
+                throw new Error(
+                    data.response ||
+                    "No fue posible actualizar el método predeterminado."
+                );
+            }
+
+            setMetodos((actuales) =>
+                actuales.map((metodo) => ({
+                    ...metodo,
+                    predeterminado: metodo.id === id,
+                }))
+            );
+
+            setMensaje(
+                data.response ||
+                "Método predeterminado actualizado correctamente."
+            );
+
+        } catch (error) {
+            console.error(
+                "Error al actualizar el método predeterminado:",
+                error
+            );
+
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Ocurrió un error al actualizar el método predeterminado."
+            );
+        }
     }
 
-    function eliminarMetodo(id: number) {
+
+
+    async function eliminarMetodo(id: number) {
         const metodo = metodos.find((item) => item.id === id);
 
         if (!metodo) return;
 
-        // PayPal siempre permanece disponible.
-        if (metodo.tipo === "PAYPAL") {
-            setError(
-                "PayPal no se puede eliminar de tus métodos disponibles."
-            );
-            return;
-        }
-
         if (
             !window.confirm(
-                "¿Deseas eliminar esta tarjeta de la demostración?"
+                "¿Deseas eliminar este método de pago?"
             )
         ) {
             return;
         }
 
-        const restantes = metodos.filter(
-            (item) => item.id !== id
-        );
+        try {
+            setError("");
+            setMensaje("");
 
-        // Si se elimina el método predeterminado,
-        // PayPal pasa a ser el predeterminado.
-        if (metodo.predeterminado) {
-            restantes.forEach((item) => {
-                item.predeterminado = item.tipo === "PAYPAL";
-            });
+            const respuesta = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/mis-metodos-pago/${id}`,
+                {
+                    method: "DELETE",
+                    credentials: "include",
+                }
+            );
+
+            const data = await respuesta.json();
+
+            if (!respuesta.ok || !data.success) {
+                throw new Error(
+                    data.response || "No fue posible eliminar el método de pago."
+                );
+            }
+
+            // 1. Consultar nuevamente los métodos de pago.
+            const respuestaActualizada = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/mis-metodos-pago`,
+                {
+                    method: "GET",
+                    credentials: "include",
+                    cache: "no-store",
+                }
+            );
+
+            const datosActualizados = await respuestaActualizada.json();
+
+            if (!respuestaActualizada.ok || !datosActualizados.success) {
+                throw new Error(
+                    datosActualizados.response ||
+                    "El método se desactivó, pero no fue posible actualizar la lista."
+                );
+            }
+
+            // 2. Adaptar los datos recibidos del backend.
+            const metodosActualizados: MetodoPago[] =
+                (datosActualizados.metodosPago as MetodoPagoAPI[]).map(
+                    (metodo) => ({
+                        id: metodo.id_pago_cliente,
+                        tipo: metodo.tipo,
+                        nombre:
+                            metodo.tipo === "CREDITO"
+                                ? "Tarjeta de crédito"
+                                : metodo.tipo === "DEBITO"
+                                    ? "Tarjeta de débito"
+                                    : "PayPal",
+                        marca: metodo.marca ?? undefined,
+                        ultimosDigitos: metodo.ultimos_digitos ?? undefined,
+                        vencimiento: metodo.vencimiento ?? undefined,
+                        predeterminado: metodo.predeterminado,
+                    })
+                );
+
+            // 3. Actualizar la interfaz con los datos reales.
+            setMetodos(metodosActualizados);
+
+            setMensaje(
+                data.response || "Método de pago desactivado correctamente."
+            );
+
+        } catch (error) {
+            console.error("Error al eliminar método de pago:", error);
+
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Ocurrió un error al eliminar el método de pago."
+            );
         }
-
-        setMetodos(restantes);
-        setError("");
-        setMensaje(
-            "Tarjeta eliminada de la demostración."
-        );
     }
 
     function conectarPayPal() {
@@ -204,13 +334,65 @@ export default function MetodosPagoPage() {
         setMostrarFormulario(false);
     }
 
-    function agregarMetodo(evento: FormEvent<HTMLFormElement>) {
+
+    async function agregarMetodo(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault();
         setError("");
         setMensaje("");
 
         if (tipoNuevo === "PAYPAL") {
-            conectarPayPal();
+            try {
+                const respuesta = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/mis-metodos-pago`,
+                    {
+                        method: "POST",
+                        credentials: "include",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            tipo: "PAYPAL",
+                            predeterminado: false,
+                        }),
+                    }
+                );
+
+                const data = await respuesta.json();
+
+                if (!respuesta.ok || !data.success) {
+                    throw new Error(
+                        data.response || "No fue posible registrar PayPal."
+                    );
+                }
+
+                const metodoRegistrado: MetodoPago = {
+                    id: data.metodoPago.id_pago_cliente,
+                    tipo: data.metodoPago.tipo,
+                    nombre: "PayPal",
+                    predeterminado: data.metodoPago.predeterminado,
+                };
+
+                setMetodos((actuales) => [
+                    ...actuales,
+                    metodoRegistrado,
+                ]);
+
+                limpiarFormulario();
+
+                setMensaje(
+                    data.response || "Método de pago registrado correctamente."
+                );
+
+            } catch (error) {
+                console.error("Error al registrar PayPal:", error);
+
+                setError(
+                    error instanceof Error
+                        ? error.message
+                        : "Ocurrió un error al registrar PayPal."
+                );
+            }
+
             return;
         }
 
@@ -244,43 +426,93 @@ export default function MetodosPagoPage() {
             return;
         }
 
+        const marcasBackend: Record<string, string> = {
+            Visa: "VISA",
+            Mastercard: "MASTERCARD",
+            "American Express": "AMERICAN_EXPRESS",
+        };
+
+        const marcaBackend = marcasBackend[marca];
+
+        if (!marcaBackend) {
+            setError("La marca de tarjeta seleccionada no es válida.");
+            return;
+        }
+
         const duplicado = metodos.some(
             (metodo) =>
                 metodo.tipo === tipoNuevo &&
-                metodo.marca === marca &&
+                metodo.marca?.toUpperCase() === marcaBackend &&
                 metodo.ultimosDigitos === ultimosDigitos
         );
 
         if (duplicado) {
-            setError(
-                "Esta tarjeta ya existe en la demostración."
-            );
+            setError("Esta tarjeta ya está registrada.");
             return;
         }
 
-        const nuevo: MetodoPago = {
-            id: Math.max(
-                0,
-                ...metodos.map((metodo) => metodo.id)
-            ) + 1,
-            tipo: tipoNuevo,
-            nombre:
-                tipoNuevo === "CREDITO"
-                    ? "Tarjeta de crédito"
-                    : "Tarjeta de débito",
-            marca,
-            ultimosDigitos,
-            vencimiento,
-            predeterminado: false,
-        };
+        try {
+            const respuesta = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/mis-metodos-pago`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        tipo: tipoNuevo,
+                        marca: marcaBackend,
+                        ultimosDigitos,
+                        vencimiento,
+                        predeterminado: false,
+                    }),
+                }
+            );
 
-        setMetodos((actuales) => [...actuales, nuevo]);
-        limpiarFormulario();
+            const data = await respuesta.json();
 
-        setMensaje(
-            "Tarjeta agregada a la demostración. No se guardó en la base de datos."
-        );
+            if (!respuesta.ok || !data.success) {
+                throw new Error(
+                    data.response || "No fue posible registrar la tarjeta."
+                );
+            }
+
+            const metodoRegistrado: MetodoPago = {
+                id: data.metodoPago.id_pago_cliente,
+                tipo: data.metodoPago.tipo,
+                nombre:
+                    data.metodoPago.tipo === "CREDITO"
+                        ? "Tarjeta de crédito"
+                        : "Tarjeta de débito",
+                marca: data.metodoPago.marca,
+                ultimosDigitos: data.metodoPago.ultimos_digitos,
+                vencimiento: data.metodoPago.vencimiento,
+                predeterminado: data.metodoPago.predeterminado,
+            };
+
+            setMetodos((actuales) => [
+                ...actuales,
+                metodoRegistrado,
+            ]);
+
+            limpiarFormulario();
+
+            setMensaje(
+                data.response || "Tarjeta registrada correctamente."
+            );
+
+        } catch (error) {
+            console.error("Error al registrar tarjeta:", error);
+
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Ocurrió un error al registrar la tarjeta."
+            );
+        }
     }
+
 
     if (!autenticado || !usuario) {
         return (
@@ -293,6 +525,16 @@ export default function MetodosPagoPage() {
                         Inicia sesión para consultar tus métodos de pago.
                     </p>
                 </div>
+            </main>
+        );
+    }
+
+    if (cargando) {
+        return (
+            <main className="min-h-screen flex items-center justify-center px-6">
+                <p className="text-gray-600">
+                    Cargando métodos de pago...
+                </p>
             </main>
         );
     }
@@ -349,11 +591,10 @@ export default function MetodosPagoPage() {
                                 {metodos.map((metodo, indice) => (
                                     <div
                                         key={metodo.id}
-                                        className={`flex flex-col sm:flex-row sm:items-center gap-4 p-5 ${
-                                            indice !== metodos.length - 1
-                                                ? "border-b border-[#E5E5E0]"
-                                                : ""
-                                        }`}
+                                        className={`flex flex-col sm:flex-row sm:items-center gap-4 p-5 ${indice !== metodos.length - 1
+                                            ? "border-b border-[#E5E5E0]"
+                                            : ""
+                                            }`}
                                     >
                                         <IconoMetodo tipo={metodo.tipo} />
 
@@ -400,13 +641,23 @@ export default function MetodosPagoPage() {
 
                                         <div className="flex flex-wrap items-center gap-2">
                                             {metodo.tipo === "PAYPAL" ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={conectarPayPal}
-                                                    className="rounded-md bg-[#3E4234] hover:bg-[#525744] px-4 py-2 text-sm text-white transition-colors"
-                                                >
-                                                    Conectar con PayPal
-                                                </button>
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={conectarPayPal}
+                                                        className="rounded-md bg-[#3E4234] hover:bg-[#525744] px-4 py-2 text-sm text-white transition-colors"
+                                                    >
+                                                        Conectar con PayPal
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => eliminarMetodo(metodo.id)}
+                                                        className="rounded-md border border-red-200 px-3 py-2 text-xs sm:text-sm text-red-700 hover:bg-red-50 transition-colors"
+                                                    >
+                                                        Eliminar
+                                                    </button>
+                                                </>
                                             ) : (
                                                 <>
                                                     {!metodo.predeterminado && (
@@ -503,211 +754,214 @@ export default function MetodosPagoPage() {
                         </section>
 
                         {/* 3. Agregar método de pago */}
-                        <section>
-                            <div className="mb-4">
-                                <h2 className="text-xl font-semibold text-[#3E4234]">
-                                    3. Agregar método de pago
-                                </h2>
-                                <p className="text-sm text-gray-500 mt-1">
-                                    Añade una tarjeta o inicia el acceso a PayPal.
-                                </p>
-                            </div>
+                        {metodos.length < 5 && (
+                            <section>
+                                <div className="mb-4">
+                                    <h2 className="text-xl font-semibold text-[#3E4234]">
+                                        3. Agregar método de pago
+                                    </h2>
+                                    <p className="text-sm text-gray-500 mt-1">
+                                        Añade una tarjeta o inicia el acceso a PayPal.
+                                    </p>
+                                </div>
 
-                            <div className="bg-white rounded-lg border border-[#D6D6CF] shadow-sm p-5">
-                                {!mostrarFormulario ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setError("");
-                                            setMensaje("");
-                                            setMostrarFormulario(true);
-                                        }}
-                                        className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-lg bg-[#3E4234] hover:bg-[#525744] text-white px-5 py-3 text-sm font-medium transition-colors"
-                                    >
-                                        <IconoAgregar />
-                                        Agregar método de pago
-                                    </button>
-                                ) : (
-                                    <form
-                                        onSubmit={agregarMetodo}
-                                        className="space-y-5"
-                                    >
-                                        <div>
-                                            <label
-                                                htmlFor="tipoMetodo"
-                                                className="block text-sm font-medium text-[#3E4234] mb-2"
-                                            >
-                                                Tipo de método
-                                            </label>
+                                <div className="bg-white rounded-lg border border-[#D6D6CF] shadow-sm p-5">
+                                    {!mostrarFormulario ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setError("");
+                                                setMensaje("");
+                                                setMostrarFormulario(true);
+                                            }}
+                                            className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-lg bg-[#3E4234] hover:bg-[#525744] text-white px-5 py-3 text-sm font-medium transition-colors"
+                                        >
+                                            <IconoAgregar />
+                                            Agregar método de pago
+                                        </button>
+                                    ) : (
+                                        <form
+                                            onSubmit={agregarMetodo}
+                                            className="space-y-5"
+                                        >
+                                            <div>
+                                                <label
+                                                    htmlFor="tipoMetodo"
+                                                    className="block text-sm font-medium text-[#3E4234] mb-2"
+                                                >
+                                                    Tipo de método
+                                                </label>
 
-                                            <select
-                                                id="tipoMetodo"
-                                                value={tipoNuevo}
-                                                onChange={(evento) => {
-                                                    setTipoNuevo(
-                                                        evento.target.value as TipoMetodo
-                                                    );
-                                                    setError("");
-                                                }}
-                                                className="w-full rounded-lg border border-[#D6D6CF] bg-white px-3 py-3 text-sm text-[#3E4234] outline-none focus:ring-2 focus:ring-[#6B705C]"
-                                            >
-                                                <option value="CREDITO">
-                                                    Tarjeta de crédito
-                                                </option>
-                                                <option value="DEBITO">
-                                                    Tarjeta de débito
-                                                </option>
-                                                <option value="PAYPAL">
-                                                    PayPal
-                                                </option>
-                                            </select>
-                                        </div>
+                                                <select
+                                                    id="tipoMetodo"
+                                                    value={tipoNuevo}
+                                                    onChange={(evento) => {
+                                                        setTipoNuevo(
+                                                            evento.target.value as TipoMetodo
+                                                        );
+                                                        setError("");
+                                                    }}
+                                                    className="w-full rounded-lg border border-[#D6D6CF] bg-white px-3 py-3 text-sm text-[#3E4234] outline-none focus:ring-2 focus:ring-[#6B705C]"
+                                                >
+                                                    <option value="CREDITO">
+                                                        Tarjeta de crédito
+                                                    </option>
+                                                    <option value="DEBITO">
+                                                        Tarjeta de débito
+                                                    </option>
+                                                    {!paypal && (
+                                                        <option value="PAYPAL">
+                                                            PayPal
+                                                        </option>
+                                                    )}
+                                                </select>
+                                            </div>
 
-                                        {tipoNuevo === "PAYPAL" ? (
-                                            <div className="rounded-lg bg-[#F5F5F2] p-4">
-                                                <p className="text-sm text-gray-600 mb-3">
-                                                    Inicia sesión en PayPal para continuar.
-                                                </p>
+                                            {tipoNuevo === "PAYPAL" ? (
+                                                <div className="rounded-lg bg-[#F5F5F2] p-4">
+                                                    <p className="text-sm text-gray-600 mb-3">
+                                                        Inicia sesión en PayPal para continuar.
+                                                    </p>
+
+                                                    <button
+                                                        type="submit"
+                                                        className="rounded-md bg-[#3E4234] hover:bg-[#525744] px-4 py-2.5 text-sm text-white"
+                                                    >
+                                                        Agregar PayPal
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <div>
+                                                        <label
+                                                            htmlFor="marcaTarjeta"
+                                                            className="block text-sm font-medium text-[#3E4234] mb-2"
+                                                        >
+                                                            Marca de la tarjeta
+                                                        </label>
+
+                                                        <select
+                                                            id="marcaTarjeta"
+                                                            value={marca}
+                                                            onChange={(evento) =>
+                                                                setMarca(evento.target.value)
+                                                            }
+                                                            className="w-full rounded-lg border border-[#D6D6CF] bg-white px-3 py-3 text-sm text-[#3E4234] outline-none focus:ring-2 focus:ring-[#6B705C]"
+                                                        >
+                                                            <option value="Visa">
+                                                                Visa
+                                                            </option>
+                                                            <option value="Mastercard">
+                                                                Mastercard
+                                                            </option>
+                                                            <option value="American Express">
+                                                                American Express
+                                                            </option>
+                                                        </select>
+                                                    </div>
+
+                                                    <div>
+                                                        <label
+                                                            htmlFor="ultimosDigitos"
+                                                            className="block text-sm font-medium text-[#3E4234] mb-2"
+                                                        >
+                                                            Últimos cuatro dígitos
+                                                        </label>
+
+                                                        <input
+                                                            id="ultimosDigitos"
+                                                            type="text"
+                                                            inputMode="numeric"
+                                                            autoComplete="off"
+                                                            maxLength={4}
+                                                            pattern="[0-9]{4}"
+                                                            value={ultimosDigitos}
+                                                            onChange={(evento) =>
+                                                                setUltimosDigitos(
+                                                                    evento.target.value
+                                                                        .replace(/\D/g, "")
+                                                                        .slice(0, 4)
+                                                                )
+                                                            }
+                                                            placeholder="Ej. 4821"
+                                                            required
+                                                            className="w-full rounded-lg border border-[#D6D6CF] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#6B705C]"
+                                                        />
+
+                                                        <p className="text-xs text-gray-500 mt-1">
+                                                            No introduzcas el número completo de la tarjeta ni el CVV.
+                                                        </p>
+                                                    </div>
+
+                                                    <div>
+                                                        <label
+                                                            htmlFor="vencimiento"
+                                                            className="block text-sm font-medium text-[#3E4234] mb-2"
+                                                        >
+                                                            Vencimiento (MM/AA)
+                                                        </label>
+
+                                                        <input
+                                                            id="vencimiento"
+                                                            type="text"
+                                                            inputMode="numeric"
+                                                            autoComplete="off"
+                                                            maxLength={5}
+                                                            value={vencimiento}
+                                                            onChange={(evento) => {
+                                                                const numeros = evento.target.value
+                                                                    .replace(/\D/g, "")
+                                                                    .slice(0, 4);
+
+                                                                setVencimiento(
+                                                                    numeros.length > 2
+                                                                        ? `${numeros.slice(0, 2)}/${numeros.slice(2)}`
+                                                                        : numeros
+                                                                );
+                                                            }}
+                                                            placeholder="MM/AA"
+                                                            required
+                                                            className="w-full rounded-lg border border-[#D6D6CF] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#6B705C]"
+                                                        />
+                                                    </div>
+                                                </>
+                                            )}
+
+                                            {error && (
+                                                <div
+                                                    role="alert"
+                                                    className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                                                >
+                                                    {error}
+                                                </div>
+                                            )}
+
+                                            <div className="flex flex-col sm:flex-row gap-3">
+                                                {tipoNuevo !== "PAYPAL" && (
+                                                    <button
+                                                        type="submit"
+                                                        className="rounded-lg bg-[#3E4234] hover:bg-[#525744] text-white px-5 py-3 text-sm font-medium transition-colors"
+                                                    >
+                                                        Guardar tarjeta
+                                                    </button>
+                                                )}
 
                                                 <button
                                                     type="button"
-                                                    onClick={conectarPayPal}
-                                                    className="rounded-md bg-[#3E4234] hover:bg-[#525744] px-4 py-2.5 text-sm text-white"
+                                                    onClick={limpiarFormulario}
+                                                    className="rounded-lg border border-[#D6D6CF] hover:bg-[#F5F5F2] text-[#3E4234] px-5 py-3 text-sm transition-colors"
                                                 >
-                                                    Conectar con PayPal
+                                                    Cancelar
                                                 </button>
                                             </div>
-                                        ) : (
-                                            <>
-                                                <div>
-                                                    <label
-                                                        htmlFor="marcaTarjeta"
-                                                        className="block text-sm font-medium text-[#3E4234] mb-2"
-                                                    >
-                                                        Marca de la tarjeta
-                                                    </label>
-
-                                                    <select
-                                                        id="marcaTarjeta"
-                                                        value={marca}
-                                                        onChange={(evento) =>
-                                                            setMarca(evento.target.value)
-                                                        }
-                                                        className="w-full rounded-lg border border-[#D6D6CF] bg-white px-3 py-3 text-sm text-[#3E4234] outline-none focus:ring-2 focus:ring-[#6B705C]"
-                                                    >
-                                                        <option value="Visa">
-                                                            Visa
-                                                        </option>
-                                                        <option value="Mastercard">
-                                                            Mastercard
-                                                        </option>
-                                                        <option value="American Express">
-                                                            American Express
-                                                        </option>
-                                                    </select>
-                                                </div>
-
-                                                <div>
-                                                    <label
-                                                        htmlFor="ultimosDigitos"
-                                                        className="block text-sm font-medium text-[#3E4234] mb-2"
-                                                    >
-                                                        Últimos cuatro dígitos
-                                                    </label>
-
-                                                    <input
-                                                        id="ultimosDigitos"
-                                                        type="text"
-                                                        inputMode="numeric"
-                                                        autoComplete="off"
-                                                        maxLength={4}
-                                                        pattern="[0-9]{4}"
-                                                        value={ultimosDigitos}
-                                                        onChange={(evento) =>
-                                                            setUltimosDigitos(
-                                                                evento.target.value
-                                                                    .replace(/\D/g, "")
-                                                                    .slice(0, 4)
-                                                            )
-                                                        }
-                                                        placeholder="Ej. 4821"
-                                                        required
-                                                        className="w-full rounded-lg border border-[#D6D6CF] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#6B705C]"
-                                                    />
-
-                                                    <p className="text-xs text-gray-500 mt-1">
-                                                        No introduzcas el número completo de la tarjeta ni el CVV.
-                                                    </p>
-                                                </div>
-
-                                                <div>
-                                                    <label
-                                                        htmlFor="vencimiento"
-                                                        className="block text-sm font-medium text-[#3E4234] mb-2"
-                                                    >
-                                                        Vencimiento (MM/AA)
-                                                    </label>
-
-                                                    <input
-                                                        id="vencimiento"
-                                                        type="text"
-                                                        inputMode="numeric"
-                                                        autoComplete="off"
-                                                        maxLength={5}
-                                                        value={vencimiento}
-                                                        onChange={(evento) => {
-                                                            const numeros = evento.target.value
-                                                                .replace(/\D/g, "")
-                                                                .slice(0, 4);
-
-                                                            setVencimiento(
-                                                                numeros.length > 2
-                                                                    ? `${numeros.slice(0, 2)}/${numeros.slice(2)}`
-                                                                    : numeros
-                                                            );
-                                                        }}
-                                                        placeholder="MM/AA"
-                                                        required
-                                                        className="w-full rounded-lg border border-[#D6D6CF] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#6B705C]"
-                                                    />
-                                                </div>
-                                            </>
-                                        )}
-
-                                        {error && (
-                                            <div
-                                                role="alert"
-                                                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                                            >
-                                                {error}
-                                            </div>
-                                        )}
-
-                                        <div className="flex flex-col sm:flex-row gap-3">
-                                            {tipoNuevo !== "PAYPAL" && (
-                                                <button
-                                                    type="submit"
-                                                    className="rounded-lg bg-[#3E4234] hover:bg-[#525744] text-white px-5 py-3 text-sm font-medium transition-colors"
-                                                >
-                                                    Guardar tarjeta de demostración
-                                                </button>
-                                            )}
-
-                                            <button
-                                                type="button"
-                                                onClick={limpiarFormulario}
-                                                className="rounded-lg border border-[#D6D6CF] hover:bg-[#F5F5F2] text-[#3E4234] px-5 py-3 text-sm transition-colors"
-                                            >
-                                                Cancelar
-                                            </button>
-                                        </div>
-                                    </form>
-                                )}
-                            </div>
-                        </section>
+                                        </form>
+                                    )}
+                                </div>
+                            </section>
+                        )}
 
                         <p className="mt-5 text-xs text-gray-400">
-                            Las tarjetas se administran localmente en esta demostración. PayPal abre su página oficial de inicio de sesión, pero aún no está vinculado a eNova Home. Los cambios se restablecen al recargar.
+                            Tus métodos de pago se guardan en tu cuenta. Por seguridad, solo almacenamos la marca, los últimos cuatro dígitos y la fecha de vencimiento de las tarjetas; nunca el número completo ni el CVV. La vinculación real con PayPal aún no está disponible.
                         </p>
                     </div>
                 </div>
