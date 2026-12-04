@@ -114,6 +114,15 @@ interface RespuestaCheckout {
     };
 }
 
+function formatearMoneda(valor: number | string): string {
+    return new Intl.NumberFormat("es-MX", {
+        style: "currency",
+        currency: "MXN",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(Number(valor));
+}
+
 export default function CheckoutPage() {
 
     const { items, total, vaciarCarrito } = useCart();
@@ -314,8 +323,8 @@ export default function CheckoutPage() {
                 item.nombre,
                 item.sku,
                 String(item.cantidad),
-                `$${item.precioUnitario.toFixed(2)}`,
-                `$${item.subtotal.toFixed(2)}`,
+                formatearMoneda(item.precioUnitario),
+                formatearMoneda(item.subtotal),
             ]),
 
             theme: "grid",
@@ -378,19 +387,19 @@ export default function CheckoutPage() {
         documento.setFontSize(10);
 
         documento.text(
-            `Subtotal: $${Number(pedido.subtotal).toFixed(2)}`,
+            `Subtotal: ${formatearMoneda(pedido.subtotal)}`,
             140,
             posicionResumen
         );
 
         documento.text(
-            `Descuento: $${Number(pedido.descuento).toFixed(2)}`,
+            `Descuento: ${formatearMoneda(pedido.descuento)}`,
             140,
             posicionResumen + 7
         );
 
         documento.text(
-            `Envío: $${Number(pedido.costo_envio).toFixed(2)}`,
+            `Envío: ${formatearMoneda(pedido.costo_envio)}`,
             140,
             posicionResumen + 14
         );
@@ -399,7 +408,7 @@ export default function CheckoutPage() {
         documento.setFontSize(12);
 
         documento.text(
-            `TOTAL: $${Number(pedido.total).toFixed(2)}`,
+            `TOTAL: ${formatearMoneda(pedido.total)}`,
             140,
             posicionResumen + 25
         );
@@ -1066,11 +1075,9 @@ export default function CheckoutPage() {
                                     </div>
                                 </div>
 
+
                                 <p>
-                                    ${(item.precio * item.cantidad).toLocaleString("en-US", {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                    })}
+                                    {formatearMoneda(item.precio * item.cantidad)}
                                 </p>
                             </div>
                         ))}
@@ -1080,15 +1087,12 @@ export default function CheckoutPage() {
                 <div className="mt-6 space-y-3">
                     <div className="flex justify-between">
                         <span>Subtotal</span>
-                        <span>${total.toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2
-                        })}</span>
+                        <span>{formatearMoneda(total)}</span>
                     </div>
 
                     <div className="flex justify-between">
                         <span>Descuento</span>
-                        <span>$0.00</span>
+                        <span>{formatearMoneda(0)}</span>
                     </div>
 
                     <div className="flex justify-between">
@@ -1098,10 +1102,7 @@ export default function CheckoutPage() {
 
                     <div className="flex justify-between border-t border-gray-300 pt-4 text-lg font-semibold text-[#3E4234]">
                         <span>Total</span>
-                        <span>${total.toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2
-                        })}</span>
+                        <span>{formatearMoneda(total)}</span>
                     </div>
                 </div>
 
@@ -1301,7 +1302,7 @@ export default function CheckoutPage() {
                                                         </td>
 
                                                         <td className="py-3 text-right whitespace-nowrap">
-                                                            ${item.subtotal.toFixed(2)}
+                                                            {formatearMoneda(item.subtotal)}
                                                         </td>
                                                     </tr>
                                                 );
@@ -1316,28 +1317,28 @@ export default function CheckoutPage() {
                                 <div className="flex justify-between">
                                     <span>Subtotal</span>
                                     <span>
-                                        ${Number(pedidoConfirmado.pedido.subtotal).toFixed(2)}
+                                        {formatearMoneda(pedidoConfirmado.pedido.subtotal)}
                                     </span>
                                 </div>
 
                                 <div className="flex justify-between">
                                     <span>Descuento</span>
                                     <span>
-                                        ${Number(pedidoConfirmado.pedido.descuento).toFixed(2)}
+                                        {formatearMoneda(pedidoConfirmado.pedido.descuento)}
                                     </span>
                                 </div>
 
                                 <div className="flex justify-between">
                                     <span>Envío</span>
                                     <span>
-                                        ${Number(pedidoConfirmado.pedido.costo_envio).toFixed(2)}
+                                        {formatearMoneda(pedidoConfirmado.pedido.costo_envio)}
                                     </span>
                                 </div>
 
                                 <div className="flex justify-between text-lg font-bold text-[#3E4234] border-t border-gray-300 pt-3">
                                     <span>Total</span>
                                     <span>
-                                        ${Number(pedidoConfirmado.pedido.total).toFixed(2)}
+                                        {formatearMoneda(pedidoConfirmado.pedido.total)}
                                     </span>
                                 </div>
                             </section>
