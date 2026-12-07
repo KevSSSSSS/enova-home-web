@@ -34,6 +34,7 @@ interface ProductoAPI {
         precioNormal: number;
         precioOferta: number | null;
         activo: boolean;
+        stock: number;
         valores: {
             idValorVariante: number;
             valor: string;

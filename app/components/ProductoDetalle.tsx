@@ -38,6 +38,7 @@ type Producto = {
         precioNormal: number;
         precioOferta: number | null;
         activo: boolean;
+        stock: number;
         valores: {
             idValorVariante: number;
             valor: string;
@@ -75,6 +76,8 @@ export default function ProductoDetalle({ producto }: Props) {
     const varianteSeleccionada = variantesActivas.find(
         (variante) => variante.idVariante === varianteSeleccionadaId
     );
+
+    const stockDisponible = Number(varianteSeleccionada?.stock ?? 0);
 
     const precioSeleccionado = varianteSeleccionada
         ? Number(varianteSeleccionada.precioOferta ?? varianteSeleccionada.precioNormal)
@@ -173,6 +176,14 @@ export default function ProductoDetalle({ producto }: Props) {
                         <p className={`${montserrat.className} text-[#3E4234] text-sm sm:text-base leading-7 sm:leading-8 mt-8`}>
                             {producto.descripcion}
                         </p>
+
+                        <p className={`${montserrat.className} text-sm mt-6 ${stockDisponible > 0 ? "text-[#6B705C]" : "text-red-600"
+                            }`}>
+                            {stockDisponible > 0
+                                ? `Piezas disponibles: ${stockDisponible}`
+                                : "Sin stock"}
+                        </p>
+
                         {/* Cantidad */}
                         <div className="flex items-center gap-5 mt-8 md:mt-10">
                             <button onClick={() => setCantidad(cantidad > 1 ? cantidad - 1 : 1)}
@@ -183,17 +194,33 @@ export default function ProductoDetalle({ producto }: Props) {
                                 {cantidad}
                             </span>
 
-                            <button onClick={() => setCantidad(cantidad + 1)}
-                                className="w-10 h-10 rounded border border-[#6B705C] cursor-pointer hover:bg-[#6B705C] hover:text-white transition">
+                            <button
+                                onClick={() => setCantidad((actual) =>
+                                    Math.min(actual + 1, stockDisponible)
+                                )}
+                                disabled={stockDisponible <= cantidad || stockDisponible <= 0}
+                                className="w-10 h-10 rounded border border-[#6B705C] cursor-pointer hover:bg-[#6B705C] hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[#3E4234]"
+                            >
                                 +
                             </button>
                         </div>
 
                         {/* Botón */}
                         <button
+                            disabled={stockDisponible <= 0}
                             onClick={() => {
                                 if (!varianteSeleccionada) {
                                     alert("Este producto no tiene variantes disponibles.");
+                                    return;
+                                }
+
+                                if (stockDisponible <= 0) {
+                                    alert("Este producto no tiene existencias disponibles.");
+                                    return;
+                                }
+
+                                if (cantidad > stockDisponible) {
+                                    alert("La cantidad seleccionada supera las existencias disponibles.");
                                     return;
                                 }
 
@@ -207,7 +234,8 @@ export default function ProductoDetalle({ producto }: Props) {
                                     cantidad,
                                 });
                             }}
-                            className="mt-8 md:mt-10 w-full sm:w-auto bg-[#6B705C] text-white h-[52px] px-12 rounded-md hover:bg-[#3E4234] transition cursor-pointer"
+                            className="mt-8 md:mt-10 w-full sm:w-auto bg-[#6B705C] text-white h-[52px] px-12 rounded-md hover:bg-[#3E4234] transition cursor-pointer 
+                            disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#6B705C]"
                         >
                             Agregar al carrito
                         </button>
@@ -241,7 +269,11 @@ export default function ProductoDetalle({ producto }: Props) {
                                                     <input
                                                         type="checkbox"
                                                         checked={varianteSeleccionadaId === variante.idVariante}
-                                                        onChange={() => setVarianteSeleccionadaId(variante.idVariante)}
+                                                        //onChange={() => setVarianteSeleccionadaId(variante.idVariante)}
+                                                        onChange={() => {
+                                                            setVarianteSeleccionadaId(variante.idVariante);
+                                                            setCantidad(1);
+                                                        }}
                                                         className="w-4 h-4 accent-[#6B705C] cursor-pointer"
                                                         aria-label={`Seleccionar variante ${variante.sku}`}
                                                     />
