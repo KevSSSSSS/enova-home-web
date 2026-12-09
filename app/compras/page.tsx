@@ -51,6 +51,11 @@ type DetalleCompra = {
     imagen: string | null;
 };
 
+type HistorialPedido = {
+    estado: string;
+    fecha_registro: string;
+};
+
 type Compra = {
     id_pedido: number;
     numero_pedido: string;
@@ -61,6 +66,7 @@ type Compra = {
     total: number;
     fecha_pedido: string;
     fecha_actualizacion: string;
+    historial: HistorialPedido[];
     direccion: DireccionCompra | null;
     pago: PagoCompra | null;
     detalles: DetalleCompra[];
@@ -203,14 +209,21 @@ function IconoEstado({ completado = false }: { completado?: boolean }) {
     );
 }
 
-function SeguimientoPedido({ estado }: { estado: Compra["estado"] }) {
+
+function SeguimientoPedido({
+    estado,
+    historial
+}: {
+    estado: Compra["estado"];
+    historial: HistorialPedido[];
+}) {
 
     const etapas = [
-        { texto: "Pedido recibido" },
-        { texto: "Pedido confirmado" },
-        { texto: "En preparación" },
-        { texto: "Enviado" },
-        { texto: "Entregado" }
+        { texto: "Pedido recibido", estados: ["PENDIENTE"] },
+        { texto: "Pedido confirmado", estados: ["CONFIRMADO"] },
+        { texto: "En preparación", estados: ["PREPARANDO"] },
+        { texto: "Enviado", estados: ["ENVIADO", "ENVIO PARCIAL"] },
+        { texto: "Entregado", estados: ["ENTREGADO"] }
     ];
 
     const indiceActual =
@@ -233,6 +246,10 @@ function SeguimientoPedido({ estado }: { estado: Compra["estado"] }) {
 
                     const activa = indiceActual >= indice;
 
+                    const registro = historial?.find((item) =>
+                        etapa.estados.includes(item.estado)
+                    );
+
                     return (
                         <div
                             key={etapa.texto}
@@ -244,12 +261,30 @@ function SeguimientoPedido({ estado }: { estado: Compra["estado"] }) {
                                 />
                             </div>
 
-                            <p className={`text-xs leading-5 ${activa
-                                ? "text-[#3E4234] font-medium"
-                                : "text-gray-400"
-                                }`}>
-                                {etapa.texto}
-                            </p>
+                            <div>
+                                <p className={`text-xs leading-5 ${activa
+                                    ? "text-[#3E4234] font-medium"
+                                    : "text-gray-400"
+                                    }`}>
+                                    {etapa.texto}
+                                </p>
+
+                                <p className={`text-[11px] mt-1 ${registro
+                                    ? "text-gray-500"
+                                    : "text-gray-400"
+                                    }`}>
+                                    {registro
+                                        ? new Date(registro.fecha_registro).toLocaleString("es-MX", {
+                                            day: "2-digit",
+                                            month: "2-digit",
+                                            year: "numeric",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                            hour12: true
+                                        })
+                                        : "Pendiente"}
+                                </p>
+                            </div>
                         </div>
                     );
                 })}
@@ -258,6 +293,7 @@ function SeguimientoPedido({ estado }: { estado: Compra["estado"] }) {
         </div>
     );
 }
+
 
 function obtenerImagenDataURL(imagen: string | null): string | null {
     if (!imagen) return null;
@@ -460,15 +496,62 @@ export default function ComprasPage() {
             const pago = compra.pago;
 
             // Encabezado.
+
+            // Cargar el logotipo de eNova Home.
+            const respuestaLogo = await fetch("/Images/Logo-eNovaHome-.png");
+
+            if (!respuestaLogo.ok) {
+                throw new Error("No se pudo cargar el logotipo de eNova Home.");
+            }
+
+            const blobLogo = await respuestaLogo.blob();
+
+            const logoDataURL = await new Promise<string>((resolve, reject) => {
+                const lector = new FileReader();
+
+                lector.onload = () => {
+                    if (typeof lector.result === "string") {
+                        resolve(lector.result);
+                    } else {
+                        reject(new Error("No fue posible leer el logotipo."));
+                    }
+                };
+
+                lector.onerror = () => reject(
+                    new Error("Error al procesar el logotipo.")
+                );
+
+                lector.readAsDataURL(blobLogo);
+            });
+
+            // Ajustar el logotipo sin deformarlo.
+            const propiedadesLogo = documento.getImageProperties(logoDataURL);
+
+            const escalaLogo = Math.min(
+                35 / propiedadesLogo.width,
+                14 / propiedadesLogo.height
+            );
+
+            const anchoLogo = propiedadesLogo.width * escalaLogo;
+            const altoLogo = propiedadesLogo.height * escalaLogo;
+
+            // Logo en la parte superior izquierda.
+            documento.addImage(
+                logoDataURL,
+                "PNG",
+                14,
+                8,
+                anchoLogo,
+                altoLogo
+            );
+
+            // Título original.
             documento.setTextColor(...colorPrincipal);
             documento.setFont("helvetica", "bold");
-            documento.setFontSize(22);
-            documento.text("eNova Home", 14, 20);
-
-            documento.setFontSize(10);
-            documento.setFont("helvetica", "normal");
+            documento.setFontSize(11);
             documento.text("COMPROBANTE DE PEDIDO", 14, 27);
 
+            // Línea divisoria original.
             documento.setDrawColor(...colorSecundario);
             documento.line(14, 32, 196, 32);
 
@@ -804,6 +887,9 @@ export default function ComprasPage() {
                                     "PENDIENTE",
                                     "CONFIRMADO"
                                 ].includes(compra.estado);
+                                const registroCancelacion = compra.historial?.find(
+                                    (item) => item.estado === "CANCELADO"
+                                );
 
                                 return (
                                     <article
@@ -865,7 +951,7 @@ export default function ComprasPage() {
                                             </div>
 
                                             {enCurso && (
-                                                <SeguimientoPedido estado={compra.estado} />
+                                                <SeguimientoPedido estado={compra.estado} historial={compra.historial} />
                                             )}
 
                                             {compra.estado === "ENTREGADO" && (
@@ -876,9 +962,27 @@ export default function ComprasPage() {
                                             )}
 
                                             {compra.estado === "CANCELADO" && (
-                                                <div className="mt-5 border-t border-[#E5E5E0] pt-4 flex items-center gap-2 text-sm text-red-700">
-                                                    <IconoEstado />
-                                                    Este pedido fue cancelado.
+                                                <div className="mt-5 border-t border-[#E5E5E0] pt-4 flex items-start gap-2 text-sm text-red-700">
+                                                    <div className="mt-0.5">
+                                                        <IconoEstado />
+                                                    </div>
+
+                                                    <div>
+                                                        <p>Este pedido fue cancelado.</p>
+
+                                                        <p className="text-xs text-gray-500 mt-1">
+                                                            {registroCancelacion
+                                                                ? new Date(registroCancelacion.fecha_registro).toLocaleString("es-MX", {
+                                                                    day: "2-digit",
+                                                                    month: "2-digit",
+                                                                    year: "numeric",
+                                                                    hour: "2-digit",
+                                                                    minute: "2-digit",
+                                                                    hour12: true
+                                                                })
+                                                                : "Fecha de cancelación no disponible"}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             )}
                                             {puedeCancelar && (
@@ -919,7 +1023,7 @@ export default function ComprasPage() {
                     </div>
                 </div>
             </div>
-            
+
             {/** Modal Compra **/}
             {mostrarModalCompra && compraSeleccionada && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">

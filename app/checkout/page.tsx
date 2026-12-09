@@ -225,17 +225,67 @@ export default function CheckoutPage() {
         const direccion = direccionPedido;
 
         // Encabezado.
+
+        // Encabezado.
+
+        // Cargar el logotipo de eNova Home.
+        const respuestaLogo = await fetch("/Images/Logo-eNovaHome-.png");
+
+        if (!respuestaLogo.ok) {
+            throw new Error("No se pudo cargar el logotipo de eNova Home.");
+        }
+
+        const blobLogo = await respuestaLogo.blob();
+
+        const logoDataURL = await new Promise<string>((resolve, reject) => {
+            const lector = new FileReader();
+
+            lector.onload = () => {
+                if (typeof lector.result === "string") {
+                    resolve(lector.result);
+                } else {
+                    reject(new Error("No fue posible leer el logotipo."));
+                }
+            };
+
+            lector.onerror = () => reject(
+                new Error("Error al procesar el logotipo.")
+            );
+
+            lector.readAsDataURL(blobLogo);
+        });
+
+        // Ajustar el logotipo sin deformarlo.
+        const propiedadesLogo = documento.getImageProperties(logoDataURL);
+
+        const escalaLogo = Math.min(
+            35 / propiedadesLogo.width,
+            14 / propiedadesLogo.height
+        );
+
+        const anchoLogo = propiedadesLogo.width * escalaLogo;
+        const altoLogo = propiedadesLogo.height * escalaLogo;
+
+        // Logo en la parte superior izquierda.
+        documento.addImage(
+            logoDataURL,
+            "PNG",
+            14,
+            8,
+            anchoLogo,
+            altoLogo
+        );
+
+        // Título original.
         documento.setTextColor(...colorPrincipal);
         documento.setFont("helvetica", "bold");
-        documento.setFontSize(22);
-        documento.text("eNova Home", 14, 20);
-
-        documento.setFontSize(10);
-        documento.setFont("helvetica", "normal");
+        documento.setFontSize(11);
         documento.text("COMPROBANTE DE PEDIDO", 14, 27);
 
+        // Línea divisoria original.
         documento.setDrawColor(...colorSecundario);
         documento.line(14, 32, 196, 32);
+
 
         // Información del pedido.
         documento.setFont("helvetica", "bold");
