@@ -45,6 +45,24 @@ interface ModalActualizarPedidoProps {
     onActualizado: () => void;
 }
 
+const estadosAntesDeEntrega = [
+    "PENDIENTE",
+    "CONFIRMADO",
+    "PREPARANDO",
+    "ENVIADO",
+    "ENVIO PARCIAL",
+    "ENTREGADO",
+    "CANCELACION PARCIAL",
+    "CANCELADO"
+];
+
+const estadosDespuesDeEntrega = [
+    "DEVOLUCION",
+    "DEVOLUCION PARCIAL",
+    "REEMBOLSO",
+    "REEMBOLSO PARCIAL"
+];
+
 export default function ModalActualizarPedido({
     pedido,
     onCerrar,
@@ -70,6 +88,12 @@ export default function ModalActualizarPedido({
     const [mensaje, setMensaje] = useState("");
 
     const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+    const pedidoEntregado =
+        [
+            "ENTREGADO",
+            ...estadosDespuesDeEntrega
+        ].includes(pedido.estado);
 
     /*
      * Cargar los datos del pedido
@@ -228,122 +252,122 @@ export default function ModalActualizarPedido({
     }, [subtotal, descuento, costoEnvio]);
 
     const actualizarPedido = async () => {
-    try {
-        setCargando(true);
-        setMensaje("");
-        setError("");
+        try {
+            setCargando(true);
+            setMensaje("");
+            setError("");
 
-        if (!idCliente) {
-            throw new Error("Debes seleccionar un cliente.");
-        }
-
-        if (!idDireccion) {
-            throw new Error(
-                "El cliente seleccionado no tiene una dirección principal."
-            );
-        }
-
-        if (!numeroPedido.trim()) {
-            throw new Error(
-                "El número de pedido es obligatorio."
-            );
-        }
-
-        const subtotalNumero = Number(subtotal);
-        const descuentoNumero = Number(descuento);
-        const costoEnvioNumero = Number(costoEnvio);
-        const totalNumero = Number(total);
-
-        if (
-            Number.isNaN(subtotalNumero) ||
-            subtotalNumero < 0
-        ) {
-            throw new Error(
-                "El subtotal debe ser un número mayor o igual a 0."
-            );
-        }
-
-        if (
-            Number.isNaN(descuentoNumero) ||
-            descuentoNumero < 0
-        ) {
-            throw new Error(
-                "El descuento debe ser un número mayor o igual a 0."
-            );
-        }
-
-        if (descuentoNumero > subtotalNumero) {
-            throw new Error(
-                "El descuento no puede ser mayor que el subtotal."
-            );
-        }
-
-        if (
-            Number.isNaN(costoEnvioNumero) ||
-            costoEnvioNumero < 0
-        ) {
-            throw new Error(
-                "El costo de envío debe ser un número mayor o igual a 0."
-            );
-        }
-
-        const respuesta = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/pedidos/${pedido.id_pedido}`,
-            {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                credentials: "include",
-                body: JSON.stringify({
-                    id_cliente: Number(idCliente),
-                    id_direccion: Number(idDireccion),
-                    numero_pedido: numeroPedido.trim(),
-                    estado,
-                    subtotal: subtotalNumero,
-                    descuento: descuentoNumero,
-                    costo_envio: costoEnvioNumero,
-                    total: totalNumero,
-                }),
+            if (!idCliente) {
+                throw new Error("Debes seleccionar un cliente.");
             }
-        );
 
-        const datos = await respuesta.json();
+            if (!idDireccion) {
+                throw new Error(
+                    "El cliente seleccionado no tiene una dirección principal."
+                );
+            }
 
-        if (!respuesta.ok || !datos.success) {
-            throw new Error(
-                datos.response ||
-                "No se pudo actualizar el pedido"
+            if (!numeroPedido.trim()) {
+                throw new Error(
+                    "El número de pedido es obligatorio."
+                );
+            }
+
+            const subtotalNumero = Number(subtotal);
+            const descuentoNumero = Number(descuento);
+            const costoEnvioNumero = Number(costoEnvio);
+            const totalNumero = Number(total);
+
+            if (
+                Number.isNaN(subtotalNumero) ||
+                subtotalNumero < 0
+            ) {
+                throw new Error(
+                    "El subtotal debe ser un número mayor o igual a 0."
+                );
+            }
+
+            if (
+                Number.isNaN(descuentoNumero) ||
+                descuentoNumero < 0
+            ) {
+                throw new Error(
+                    "El descuento debe ser un número mayor o igual a 0."
+                );
+            }
+
+            if (descuentoNumero > subtotalNumero) {
+                throw new Error(
+                    "El descuento no puede ser mayor que el subtotal."
+                );
+            }
+
+            if (
+                Number.isNaN(costoEnvioNumero) ||
+                costoEnvioNumero < 0
+            ) {
+                throw new Error(
+                    "El costo de envío debe ser un número mayor o igual a 0."
+                );
+            }
+
+            const respuesta = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/pedidos/${pedido.id_pedido}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        id_cliente: Number(idCliente),
+                        id_direccion: Number(idDireccion),
+                        numero_pedido: numeroPedido.trim(),
+                        estado,
+                        subtotal: subtotalNumero,
+                        descuento: descuentoNumero,
+                        costo_envio: costoEnvioNumero,
+                        total: totalNumero,
+                    }),
+                }
             );
+
+            const datos = await respuesta.json();
+
+            if (!respuesta.ok || !datos.success) {
+                throw new Error(
+                    datos.response ||
+                    "No se pudo actualizar el pedido"
+                );
+            }
+
+            setMensaje(
+                datos.response ||
+                "Pedido actualizado correctamente."
+            );
+
+            setTimeout(() => {
+                onActualizado();
+                onCerrar();
+            }, 1800);
+
+        } catch (error) {
+
+            console.error(
+                "Error al actualizar pedido:",
+                error
+            );
+
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Error al actualizar el pedido"
+            );
+
+        } finally {
+            setCargando(false);
         }
-
-        setMensaje(
-            datos.response ||
-            "Pedido actualizado correctamente."
-        );
-
-        setTimeout(() => {
-            onActualizado();
-            onCerrar();
-        }, 1800);
-
-    } catch (error) {
-
-        console.error(
-            "Error al actualizar pedido:",
-            error
-        );
-
-        setError(
-            error instanceof Error
-                ? error.message
-                : "Error al actualizar el pedido"
-        );
-
-    } finally {
-        setCargando(false);
-    }
-};
+    };
 
     /*
      * Cambiar cliente.
@@ -471,17 +495,16 @@ export default function ModalActualizarPedido({
                     >
 
                         {/* Cliente */}
-
                         <div className="md:col-span-2">
 
                             <label
                                 className="
-                                    block
-                                    mb-2
-                                    text-sm
-                                    font-medium
-                                    text-[#3E4234]
-                                "
+            block
+            mb-2
+            text-sm
+            font-medium
+            text-[#3E4234]
+        "
                             >
                                 Cliente
                             </label>
@@ -489,24 +512,21 @@ export default function ModalActualizarPedido({
                             <select
                                 value={idCliente}
                                 onChange={(event) =>
-                                    cambiarCliente(
-                                        event.target.value
-                                    )
+                                    cambiarCliente(event.target.value)
                                 }
                                 className="
-                                    w-full
-                                    px-4
-                                    py-2.5
-                                    rounded-md
-                                    border
-                                    border-[#D6D6CF]
-                                    bg-white
-                                    text-[#3E4234]
-                                    outline-none
-                                    focus:border-[#6B705C]
-                                "
+            w-full
+            px-4
+            py-2.5
+            rounded-md
+            border
+            border-[#D6D6CF]
+            bg-white
+            text-[#3E4234]
+            outline-none
+            focus:border-[#6B705C]
+        "
                             >
-
                                 <option value="">
                                     Seleccionar cliente
                                 </option>
@@ -521,7 +541,6 @@ export default function ModalActualizarPedido({
                                         {cliente.apellido_materno || ""}
                                     </option>
                                 ))}
-
                             </select>
 
                         </div>
@@ -619,17 +638,16 @@ export default function ModalActualizarPedido({
                         </div>
 
                         {/* Estado */}
-
                         <div>
 
                             <label
                                 className="
-                                    block
-                                    mb-2
-                                    text-sm
-                                    font-medium
-                                    text-[#3E4234]
-                                "
+            block
+            mb-2
+            text-sm
+            font-medium
+            text-[#3E4234]
+        "
                             >
                                 Estado del pedido
                             </label>
@@ -637,74 +655,49 @@ export default function ModalActualizarPedido({
                             <select
                                 value={estado}
                                 onChange={(event) =>
-                                    setEstado(
-                                        event.target.value
-                                    )
+                                    setEstado(event.target.value)
                                 }
                                 className="
-                                    w-full
-                                    px-4
-                                    py-2.5
-                                    rounded-md
-                                    border
-                                    border-[#D6D6CF]
-                                    bg-white
-                                    text-[#3E4234]
-                                    outline-none
-                                    focus:border-[#6B705C]
-                                "
+            w-full
+            px-4
+            py-2.5
+            rounded-md
+            border
+            border-[#D6D6CF]
+            bg-white
+            text-[#3E4234]
+            outline-none
+            focus:border-[#6B705C]
+        "
                             >
+                                {pedidoEntregado ? (
+                                    <>
+                                        {pedido.estado === "ENTREGADO" && (
+                                            <option value="ENTREGADO">
+                                                ENTREGADO
+                                            </option>
+                                        )}
 
-                                <option value="PENDIENTE">
-                                    PENDIENTE
-                                </option>
-
-                                <option value="CONFIRMADO">
-                                    CONFIRMADO
-                                </option>
-
-                                <option value="PREPARANDO">
-                                    PREPARANDO
-                                </option>
-
-                                <option value="ENVIADO">
-                                    ENVIADO
-                                </option>
-
-                                <option value="ENVIO PARCIAL">
-                                    ENVIO PARCIAL
-                                </option>
-
-                                <option value="ENTREGADO">
-                                    ENTREGADO
-                                </option>
-
-                                <option value="CANCELADO">
-                                    CANCELADO
-                                </option>
-
-                                <option value="CANCELACION PARCIAL">
-                                    CANCELACION PARCIAL
-                                </option>
-
-                                <option value="DEVOLUCION">
-                                    DEVOLUCION
-                                </option>
-
-                                <option value="DEVOLUCION PARCIAL">
-                                    DEVOLUCION PARCIAL
-                                </option>
-
-                                <option value="REEMBOLSO">
-                                    REEMBOLSO
-                                </option>
-
-                                <option value="REEMBOLSO PARCIAL">
-                                    REEMBOLSO PARCIAL
-                                </option>
-
+                                        {estadosDespuesDeEntrega.map((estadoPedido) => (
+                                            <option
+                                                key={estadoPedido}
+                                                value={estadoPedido}
+                                            >
+                                                {estadoPedido}
+                                            </option>
+                                        ))}
+                                    </>
+                                ) : (
+                                    estadosAntesDeEntrega.map((estadoPedido) => (
+                                        <option
+                                            key={estadoPedido}
+                                            value={estadoPedido}
+                                        >
+                                            {estadoPedido}
+                                        </option>
+                                    ))
+                                )}
                             </select>
-
                         </div>
 
                         {/* Subtotal */}
