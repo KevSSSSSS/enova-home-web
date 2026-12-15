@@ -64,6 +64,8 @@ interface VarianteFormulario {
     codigoBarras: string;
     precioNormal: string;
     precioOferta: string;
+    stockActual: string;
+    stockMinimo: string;
     activo: boolean;
     valores: ValorVarianteFormulario[];
 }
@@ -84,6 +86,8 @@ interface VarianteProducto {
     codigoBarras: string | null;
     precioNormal: number;
     precioOferta: number | null;
+    stock: number;
+    stockMinimo: number;
     activo: boolean;
     valores: ValorVarianteProducto[];
 }
@@ -249,6 +253,8 @@ export default function ModalActualizarProducto({
                 codigoBarras: "",
                 precioNormal: "",
                 precioOferta: "",
+                stockActual: "",
+                stockMinimo: "",
                 activo: true,
                 valores: [],
             },
@@ -514,6 +520,10 @@ export default function ModalActualizarProducto({
                                 variante.precioOferta === undefined
                                 ? ""
                                 : String(variante.precioOferta),
+                        stockActual:
+                            String(variante.stock ?? 0),
+                        stockMinimo:
+                            String(variante.stockMinimo ?? 0),
                         activo:
                             Boolean(variante.activo),
                         valores:
@@ -539,6 +549,8 @@ export default function ModalActualizarProducto({
                         codigoBarras: "",
                         precioNormal: "",
                         precioOferta: "",
+                        stockActual: "",
+                        stockMinimo: "",
                         activo: true,
                         valores: [],
                     },
@@ -585,6 +597,8 @@ export default function ModalActualizarProducto({
                 codigoBarras: "",
                 precioNormal: "",
                 precioOferta: "",
+                stockActual: "",
+                stockMinimo: "",
                 activo: true,
                 valores: [],
             },
@@ -754,6 +768,8 @@ export default function ModalActualizarProducto({
                 codigoBarras: "",
                 precioNormal: "",
                 precioOferta: "",
+                stockActual: "",
+                stockMinimo: "",
                 activo: true,
                 valores: [],
             },
@@ -810,7 +826,9 @@ export default function ModalActualizarProducto({
             | "sku"
             | "codigoBarras"
             | "precioNormal"
-            | "precioOferta",
+            | "precioOferta"
+            | "stockActual"
+            | "stockMinimo",
         valor: string
     ) => {
 
@@ -1285,6 +1303,41 @@ export default function ModalActualizarProducto({
 
                 }
 
+            }
+
+            if (variante.stockActual.trim() === "") {
+                return `La variante ${indice + 1} debe tener un stock actual.`;
+            }
+
+            if (!/^\d+$/.test(variante.stockActual.trim())) {
+                return `El stock actual de la variante ${indice + 1} debe ser un número entero mayor o igual a cero.`;
+            }
+
+            const stockActual = Number(variante.stockActual);
+
+            if (
+                !Number.isInteger(stockActual) ||
+                stockActual < 0
+            ) {
+                return `El stock actual de la variante ${indice + 1} no es válido.`;
+            }
+
+
+            if (variante.stockMinimo.trim() === "") {
+                return `La variante ${indice + 1} debe tener un stock mínimo.`;
+            }
+
+            if (!/^\d+$/.test(variante.stockMinimo.trim())) {
+                return `El stock mínimo de la variante ${indice + 1} debe ser un número entero mayor o igual a cero.`;
+            }
+
+            const stockMinimo = Number(variante.stockMinimo);
+
+            if (
+                !Number.isInteger(stockMinimo) ||
+                stockMinimo < 0
+            ) {
+                return `El stock mínimo de la variante ${indice + 1} no es válido.`;
             }
 
             for (
@@ -1910,6 +1963,10 @@ export default function ModalActualizarProducto({
                                 : Number(
                                     variante.precioOferta
                                 ),
+                        stockActual:
+                            Number(variante.stockActual),
+                        stockMinimo:
+                            Number(variante.stockMinimo),
                         activo:
                             variante.activo,
                         valores:
@@ -2963,11 +3020,11 @@ export default function ModalActualizarProducto({
 
 
                             {imagenes.length < 6 && (
-                            <button
-                                type="button"
-                                onClick={agregarImagen}
-                                disabled={guardando}
-                                className="
+                                <button
+                                    type="button"
+                                    onClick={agregarImagen}
+                                    disabled={guardando}
+                                    className="
                                     px-3
                                     py-2
                                     text-sm
@@ -2978,9 +3035,9 @@ export default function ModalActualizarProducto({
                                     hover:bg-[#E7E7E5]
                                     transition-colors
                                 "
-                            >
-                                + Agregar imagen
-                            </button>
+                                >
+                                    + Agregar imagen
+                                </button>
                             )}
 
                         </div>
@@ -3363,7 +3420,7 @@ export default function ModalActualizarProducto({
                                                 grid
                                                 grid-cols-1
                                                 md:grid-cols-2
-                                                lg:grid-cols-4
+                                                lg:grid-cols-6
                                                 gap-4
                                             "
                                         >
@@ -3571,6 +3628,48 @@ export default function ModalActualizarProducto({
                                                     "
                                                 />
 
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                    Stock actual *
+                                                </label>
+
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={variante.stockActual}
+                                                    onChange={(e) =>
+                                                        actualizarVariante(
+                                                            indiceVariante,
+                                                            "stockActual",
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    placeholder="0"
+                                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                    Stock mínimo *
+                                                </label>
+
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={variante.stockMinimo}
+                                                    onChange={(e) =>
+                                                        actualizarVariante(
+                                                            indiceVariante,
+                                                            "stockMinimo",
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    placeholder="0"
+                                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                                />
                                             </div>
 
                                         </div>

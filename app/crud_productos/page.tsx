@@ -52,6 +52,8 @@ interface Variante {
     codigoBarras: string | null;
     precioNormal: number;
     precioOferta: number | null;
+    stock: number;
+    stockMinimo: number;
     activo: boolean;
 
     valores: ValorVariante[];
@@ -2191,7 +2193,7 @@ export default function ProductosPage() {
                                                                                                                     grid
                                                                                                                     grid-cols-1
                                                                                                                     sm:grid-cols-2
-                                                                                                                    lg:grid-cols-5
+                                                                                                                    lg:grid-cols-7
                                                                                                                     gap-4
                                                                                                                 "
                                                                                                             >
@@ -2316,7 +2318,54 @@ export default function ProductosPage() {
 
                                                                                                                 </div>
 
-                                                                                                            
+                                                                                                            {/* STOCK */}
+
+<div>
+
+    <span
+        className="
+            text-xs
+            text-gray-500
+        "
+    >
+        Stock
+    </span>
+
+    <p
+        className="
+            text-sm
+            text-gray-700
+        "
+    >
+        {variante.stock}
+    </p>
+
+</div>
+
+
+{/* STOCK MÍNIMO */}
+
+<div>
+
+    <span
+        className="
+            text-xs
+            text-gray-500
+        "
+    >
+        Stock mínimo
+    </span>
+
+    <p
+        className="
+            text-sm
+            text-gray-700
+        "
+    >
+        {variante.stockMinimo}
+    </p>
+
+</div>
 
 
                                                                                                             {/* ACTIVO DE LA VARIANTE */}

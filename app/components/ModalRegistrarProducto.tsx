@@ -59,6 +59,8 @@ interface VarianteFormulario {
     codigoBarras: string;
     precioNormal: string;
     precioOferta: string;
+    stockActual: string;
+    stockMinimo: string;
     valores: ValorVarianteFormulario[];
 }
 
@@ -194,6 +196,8 @@ export default function ModalRegistrarProducto({
                 codigoBarras: "",
                 precioNormal: "",
                 precioOferta: "",
+                stockActual: "",
+                stockMinimo: "",
                 valores: [],
             },
         ]);
@@ -407,8 +411,10 @@ export default function ModalRegistrarProducto({
                 codigoBarras: "",
                 precioNormal: "",
                 precioOferta: "",
+                stockActual: "",
+                stockMinimo: "",
                 valores: [],
-            },
+            }
         ]);
 
 
@@ -630,8 +636,10 @@ export default function ModalRegistrarProducto({
                 codigoBarras: "",
                 precioNormal: "",
                 precioOferta: "",
+                stockActual: "",
+                stockMinimo: "",
                 valores: [],
-            },
+            }
         ]);
 
     };
@@ -685,7 +693,9 @@ export default function ModalRegistrarProducto({
             | "sku"
             | "codigoBarras"
             | "precioNormal"
-            | "precioOferta",
+            | "precioOferta"
+            | "stockActual"
+            | "stockMinimo",
         valor: string
     ) => {
 
@@ -1235,6 +1245,79 @@ export default function ModalRegistrarProducto({
 
                 }
 
+                            /* 
+             * Validar stock actual.
+             */
+
+            if (
+                variante.stockActual.trim() === ""
+            ) {
+
+                return `La variante ${indice + 1} debe tener un stock actual.`;
+
+            }
+
+            if (
+                !/^\d+$/.test(
+                    variante.stockActual.trim()
+                )
+            ) {
+
+                return `El stock actual de la variante ${indice + 1} debe ser un número entero mayor o igual a cero.`;
+
+            }
+
+            const stockActual =
+                Number(
+                    variante.stockActual
+                );
+
+            if (
+                !Number.isInteger(stockActual) ||
+                stockActual < 0
+            ) {
+
+                return `El stock actual de la variante ${indice + 1} no es válido.`;
+
+            }
+
+
+            /*
+             * Validar stock mínimo.
+             */
+
+            if (
+                variante.stockMinimo.trim() === ""
+            ) {
+
+                return `La variante ${indice + 1} debe tener un stock mínimo.`;
+
+            }
+
+            if (
+                !/^\d+$/.test(
+                    variante.stockMinimo.trim()
+                )
+            ) {
+
+                return `El stock mínimo de la variante ${indice + 1} debe ser un número entero mayor o igual a cero.`;
+
+            }
+
+            const stockMinimo =
+                Number(
+                    variante.stockMinimo
+                );
+
+            if (
+                !Number.isInteger(stockMinimo) ||
+                stockMinimo < 0
+            ) {
+
+                return `El stock mínimo de la variante ${indice + 1} no es válido.`;
+
+            }
+
             }
 
 
@@ -1687,6 +1770,16 @@ export default function ModalRegistrarProducto({
                                 : Number(
                                     variante.precioOferta
                                 ),
+
+                        stockActual:
+                            Number(
+                                variante.stockActual
+                            ),
+
+                        stockMinimo:
+                            Number(
+                                variante.stockMinimo
+                            ),
 
                         valores:
                             valoresCreados[indiceVariante],
@@ -3270,6 +3363,104 @@ export default function ModalRegistrarProducto({
                                                         focus:ring-1
                                                         focus:ring-[#6B705C]
                                                     "
+                                                />
+
+                                            </div>
+
+                                            {/* STOCK ACTUAL */}
+
+                                            <div>
+
+                                                <label
+                                                    className="
+            block
+            text-xs
+            text-gray-500
+            mb-1
+        "
+                                                >
+                                                    Stock actual *
+                                                </label>
+
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={
+                                                        variante.stockActual
+                                                    }
+                                                    onChange={(e) =>
+                                                        actualizarVariante(
+                                                            indiceVariante,
+                                                            "stockActual",
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        guardando
+                                                    }
+                                                    placeholder="0"
+                                                    className="
+            w-full
+            rounded
+            border
+            border-[#D6D6CF]
+            px-3
+            py-2
+            text-sm
+            bg-white
+            focus:outline-none
+            focus:ring-1
+            focus:ring-[#6B705C]
+        "
+                                                />
+
+                                            </div>
+
+                                            {/* STOCK MÍNIMO */}
+
+                                            <div>
+
+                                                <label
+                                                    className="
+            block
+            text-xs
+            text-gray-500
+            mb-1
+        "
+                                                >
+                                                    Stock mínimo *
+                                                </label>
+
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={
+                                                        variante.stockMinimo
+                                                    }
+                                                    onChange={(e) =>
+                                                        actualizarVariante(
+                                                            indiceVariante,
+                                                            "stockMinimo",
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        guardando
+                                                    }
+                                                    placeholder="0"
+                                                    className="
+            w-full
+            rounded
+            border
+            border-[#D6D6CF]
+            px-3
+            py-2
+            text-sm
+            bg-white
+            focus:outline-none
+            focus:ring-1
+            focus:ring-[#6B705C]
+        "
                                                 />
 
                                             </div>

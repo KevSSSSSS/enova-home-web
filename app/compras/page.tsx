@@ -951,11 +951,11 @@ export default function ComprasPage() {
                                             </div>
 
                                             {(enCurso || compra.estado === "ENTREGADO") && (
-    <SeguimientoPedido
-        estado={compra.estado}
-        historial={compra.historial}
-    />
-)}
+                                                <SeguimientoPedido
+                                                    estado={compra.estado}
+                                                    historial={compra.historial}
+                                                />
+                                            )}
 
                                             {compra.estado === "ENTREGADO" && (
                                                 <div className="mt-5 border-t border-[#E5E5E0] pt-4 flex items-center gap-2 text-sm text-green-800">
