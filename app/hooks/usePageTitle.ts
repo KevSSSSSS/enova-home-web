@@ -8,7 +8,7 @@ export function usePageTitle(title?: string) {
 
     useEffect(() => {
         document.title = title
-            ? `eNova Home - ${title}`
-            : "eNova Home";
+            ? `TiWix - ${title}`
+            : "TiWix";
     }, [title, pathname]);
 }

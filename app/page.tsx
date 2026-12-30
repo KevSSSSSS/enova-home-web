@@ -70,7 +70,7 @@ export default function Home() {
 
         {/* Carrusel de imágenes a la derecha */}
         <div className="relative w-full h-64 sm:h-80 md:h-full overflow-hidden group">
-          <img src={imagenesCarrusel[imagenActual]} alt="Comedor acogedor eNova Home"
+          <img src={imagenesCarrusel[imagenActual]} alt="Comedor acogedor TiWix"
             className="w-full h-full object-cover brightness-110 contrast-105 saturate-115 sepia-[0.08] transition-opacity duration-700"
           />
 

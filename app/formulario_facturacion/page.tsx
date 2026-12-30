@@ -513,7 +513,7 @@ export default function FormularioFacturacionPage() {
                                         </h3>
 
                                         <p className="mt-1 text-sm text-gray-500">
-                                            Información fiscal de eNova Home.
+                                            Información fiscal de TiWix.
                                         </p>
 
                                     </div>

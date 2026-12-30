@@ -126,7 +126,7 @@ const NavBar = () => {
         <header id="navbar" className="fixed top-0 left-0 w-full px-6 py-4 flex items-center bg-[#E7E7E5] shadow-xl shadow-[0_15px_35px_rgba(0,0,0,0.8)] z-50">
             {/* Logo */}
             <Link href="/" className="flex-shrink-0" onClick={() => setMenuOpen(false)}>
-                <Image src="/Images/Logo-eNovaHome-.png" alt="Logo eNova Home" width={150} height={50} priority className="cursor-pointer" />
+                <Image src="/Images/Logo-TiWix.png" alt="Logo TiWix" width={150} height={50} priority className="cursor-pointer" />
             </Link>
 
             {/* Contenedor móvil */}

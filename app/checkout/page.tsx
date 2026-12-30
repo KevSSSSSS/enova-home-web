@@ -228,11 +228,11 @@ export default function CheckoutPage() {
 
         // Encabezado.
 
-        // Cargar el logotipo de eNova Home.
-        const respuestaLogo = await fetch("/Images/Logo-eNovaHome-.png");
+        // Cargar el logotipo de TiWix.
+        const respuestaLogo = await fetch("/Images/Logo-TiWix.png");
 
         if (!respuestaLogo.ok) {
-            throw new Error("No se pudo cargar el logotipo de eNova Home.");
+            throw new Error("No se pudo cargar el logotipo de TiWix.");
         }
 
         const blobLogo = await respuestaLogo.blob();
@@ -474,7 +474,7 @@ export default function CheckoutPage() {
             documento.setTextColor(120, 120, 120);
 
             documento.text(
-                "Gracias por tu compra. eNova Home.",
+                "Gracias por tu compra. TiWix.",
                 105,
                 285,
                 { align: "center" }
@@ -1227,7 +1227,7 @@ export default function CheckoutPage() {
                             </h2>
 
                             <p className="text-gray-600 mt-2">
-                                Gracias por comprar en eNova Home.
+                                Gracias por comprar en TiWix.
                             </p>
 
                             <p className="text-sm text-gray-500 mt-4">

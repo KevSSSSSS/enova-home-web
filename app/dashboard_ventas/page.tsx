@@ -218,7 +218,7 @@ export default function DashboardVentasPage() {
                                 </h1>
 
                                 <p className="mt-2 text-sm sm:text-base text-gray-500">
-                                    Consulta el resumen del rendimiento comercial de eNova Home.
+                                    Consulta el resumen del rendimiento comercial de TiWix.
                                 </p>
                             </div>
 
@@ -540,7 +540,7 @@ export default function DashboardVentasPage() {
 
                         {/* Pie */}
                         <footer className="text-center text-xs text-gray-400 pt-2 pb-4">
-                            eNova Home · Panel administrativo · Dashboard de Ventas
+                            TiWix · Panel administrativo · Dashboard de Ventas
                             <br />
                             Información demostrativa, no correspondiente a ventas reales.
                         </footer>

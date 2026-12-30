@@ -20,10 +20,10 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   title: {
-    default: "eNova Home - Inicio",
-    template: "eNova Home - %s",
+    default: "TiWix - Inicio",
+    template: "TiWix - %s",
   },
-  description: "Sitio oficial eNova Home",
+  description: "Sitio oficial TiWix",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

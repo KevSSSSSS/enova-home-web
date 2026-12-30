@@ -167,7 +167,7 @@ export default function CatalogoClient({
     usePageTitle("Catálogo");
 
     useEffect(() => {
-    document.title = "eNova Home - Catálogo";
+    document.title = "TiWix - Catálogo";
 }, [categoriaSeleccionada]);
 
     const router = useRouter();

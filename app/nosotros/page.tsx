@@ -22,7 +22,7 @@ export default function NosotrosPage() {
           <h2 className={`${playfair.className} text-4xl md:text-5xl font-normal text-[#3E4234] leading-tight`}>
             ¿Por qué elegir
             <br />
-            <span className="text-[#6B705C]">eNova</span> Home?
+            <span className="text-[#6B705C]">TiWix</span>?
           </h2>
 
           <div className="flex items-center justify-center md:justify-start gap-3">
@@ -40,7 +40,7 @@ export default function NosotrosPage() {
         <div className="relative w-full h-64 sm:h-80 md:h-full mt-8 md:mt-0">
           <img
             src="/Images/ComedorVerde.png"
-            alt="Comedor acogedor eNova Home"
+            alt="Comedor acogedor TiWix"
             className="w-full h-full object-cover brightness-110 contrast-105 saturate-115 sepia-[0.08]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-white/80 to-transparent"></div>

@@ -624,7 +624,7 @@ export default function MetodosPagoPage() {
                                                         Accede a tu cuenta de PayPal para iniciar sesión.
                                                     </p>
                                                     <p className="text-xs text-gray-500 mt-1">
-                                                        No está vinculado todavía a eNova Home.
+                                                        No está vinculado todavía a TiWix.
                                                     </p>
                                                 </>
                                             ) : (
