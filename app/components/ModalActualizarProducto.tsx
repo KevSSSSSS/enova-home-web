@@ -116,6 +116,12 @@ interface ProductoActualizar {
     especificaciones: EspecificacionProducto[];
     imagenes: ImagenProducto[];
     variantes: VarianteProducto[];
+    proveedor?: {
+        idProveedor: number;
+        vendorId: string;
+        nombre: string;
+        tipo: "INTERNO" | "EXTERNO";
+    } | null;
 }
 
 
@@ -134,6 +140,11 @@ interface ModalActualizarProductoProps {
     onCerrar: () => void;
 
     onActualizado: () => void;
+
+    /*
+     * true en "Mis productos" del proveedor externo.
+     */
+    modoPortal?: boolean;
 }
 
 
@@ -148,6 +159,7 @@ export default function ModalActualizarProducto({
     producto,
     onCerrar,
     onActualizado,
+    modoPortal = false,
 }: ModalActualizarProductoProps) {
 
 
@@ -175,6 +187,47 @@ export default function ModalActualizarProducto({
 
     const [marca, setMarca] =
         useState("");
+
+    /*
+     * Proveedor interno del producto (no aplica en el portal
+     * del proveedor externo: ahí se asigna solo).
+     */
+    const [idProveedor, setIdProveedor] =
+        useState("");
+
+    const [proveedoresInternos, setProveedoresInternos] =
+        useState<{ idProveedor: number; vendorId: string; nombre: string }[]>([]);
+
+    useEffect(() => {
+
+        if (!abierto || modoPortal) {
+            return;
+        }
+
+        fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/proveedores?tipo=INTERNO`,
+            { credentials: "include" }
+        )
+            .then((respuesta) => respuesta.json())
+            .then((datos) => {
+                if (datos.success) {
+                    setProveedoresInternos(datos.proveedores);
+                }
+            })
+            .catch((error) => {
+                console.error("Error al obtener proveedores internos:", error);
+            });
+
+    }, [abierto, modoPortal]);
+
+    /*
+     * Un producto de un proveedor externo lo administra el
+     * proveedor: aquí solo se muestra, no se cambia.
+     */
+    const proveedorExterno =
+        producto?.proveedor?.tipo === "EXTERNO"
+            ? producto.proveedor
+            : null;
 
     const [descripcionCorta, setDescripcionCorta] =
         useState("");
@@ -453,6 +506,12 @@ export default function ModalActualizarProducto({
             producto.marca || ""
         );
 
+        setIdProveedor(
+            producto.proveedor?.tipo === "INTERNO"
+                ? String(producto.proveedor.idProveedor)
+                : ""
+        );
+
         setDescripcionCorta(
             producto.descripcion_corta || ""
         );
@@ -573,6 +632,8 @@ export default function ModalActualizarProducto({
         setNombre("");
 
         setMarca("");
+
+        setIdProveedor("");
 
         setDescripcionCorta("");
 
@@ -1999,6 +2060,13 @@ export default function ModalActualizarProducto({
                 marca.trim() || ""
             );
 
+            if (!modoPortal && !proveedorExterno) {
+                cuerpo.append(
+                    "idProveedor",
+                    idProveedor
+                );
+            }
+
             cuerpo.append(
                 "descripcionCorta",
                 descripcionCorta.trim() || ""
@@ -2072,7 +2140,9 @@ export default function ModalActualizarProducto({
 
             const respuesta =
                 await fetch(
-                    `${API_URL}/productos/${producto.id_producto}/completo`,
+                    modoPortal
+                        ? `${API_URL}/mi-proveedor/productos/${producto.id_producto}/completo`
+                        : `${API_URL}/productos/${producto.id_producto}/completo`,
                     {
                         method: "PUT",
                         credentials: "include",
@@ -2502,6 +2572,85 @@ export default function ModalActualizarProducto({
                                 />
 
                             </div>
+
+
+                            {/* PROVEEDOR INTERNO */}
+
+                            {!modoPortal && proveedorExterno && (
+
+                                <div>
+
+                                    <label className="block text-sm font-medium text-[#3E4234] mb-2">
+                                        Proveedor
+                                    </label>
+
+                                    <p className="text-sm text-gray-700">
+                                        {proveedorExterno.nombre} ({proveedorExterno.vendorId}) · Proveedor externo
+                                    </p>
+
+                                </div>
+
+                            )}
+
+
+                            {!modoPortal && !proveedorExterno && (
+
+                                <div>
+
+                                    <label
+                                        htmlFor="idProveedorProducto"
+                                        className="
+                                            block
+                                            text-sm
+                                            font-medium
+                                            text-[#3E4234]
+                                            mb-2
+                                        "
+                                    >
+                                        Proveedor interno
+                                    </label>
+
+                                    <select
+                                        id="idProveedorProducto"
+                                        value={idProveedor}
+                                        onChange={(e) =>
+                                            setIdProveedor(
+                                                e.target.value
+                                            )
+                                        }
+                                        disabled={guardando}
+                                        className="
+                                            w-full
+                                            rounded
+                                            border
+                                            border-[#D6D6CF]
+                                            px-3
+                                            py-2.5
+                                            text-sm
+                                            text-gray-700
+                                            bg-white
+                                            focus:outline-none
+                                            focus:ring-1
+                                            focus:ring-[#6B705C]
+                                        "
+                                    >
+                                        <option value="">
+                                            Sin proveedor
+                                        </option>
+
+                                        {proveedoresInternos.map((proveedor) => (
+                                            <option
+                                                key={proveedor.idProveedor}
+                                                value={proveedor.idProveedor}
+                                            >
+                                                {proveedor.nombre} ({proveedor.vendorId})
+                                            </option>
+                                        ))}
+                                    </select>
+
+                                </div>
+
+                            )}
 
 
                             {/* DESCRIPCIÓN CORTA */}

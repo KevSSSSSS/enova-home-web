@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import SidebarCliente from "../components/SidebarCliente";
 
 type Envio = {
-    id: number;
+    id: string;
     numeroPedido: string;
     fechaPedido: string;
     paqueteria: string | null;
@@ -14,36 +14,6 @@ type Envio = {
     urlSeguimiento: string | null;
     estadoEnvio: "PENDIENTE" | "ENVIADO" | "ENTREGADO";
 };
-
-const enviosIniciales: Envio[] = [
-    {
-        id: 125,
-        numeroPedido: "ENV-000125",
-        fechaPedido: "15 de octubre de 2026",
-        paqueteria: null,
-        numeroGuia: null,
-        urlSeguimiento: null,
-        estadoEnvio: "PENDIENTE",
-    },
-    {
-        id: 98,
-        numeroPedido: "ENV-000098",
-        fechaPedido: "8 de octubre de 2026",
-        paqueteria: "DHL",
-        numeroGuia: "DEMO123456789",
-        urlSeguimiento: "https://www.dhl.com/mx-es/home/rastreo.html",
-        estadoEnvio: "ENVIADO",
-    },
-    {
-        id: 76,
-        numeroPedido: "ENV-000076",
-        fechaPedido: "2 de octubre de 2026",
-        paqueteria: null,
-        numeroGuia: null,
-        urlSeguimiento: null,
-        estadoEnvio: "PENDIENTE",
-    },
-];
 
 function IconoPaquete() {
     return (
@@ -151,7 +121,40 @@ function EstadoEnvio({ estado }: { estado: Envio["estadoEnvio"] }) {
 export default function MisEnviosPage() {
     const { usuario, autenticado } = useAuth();
 
-    const [envios] = useState<Envio[]>(enviosIniciales);
+    const [envios, setEnvios] = useState<Envio[]>([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (!autenticado) return;
+
+        const obtenerEnvios = async () => {
+            try {
+                setCargando(true);
+                setError("");
+
+                const respuesta = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/envios/mis-envios`,
+                    { credentials: "include" }
+                );
+
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok || !datos.success) {
+                    throw new Error(datos.response || "No se pudieron obtener tus envíos.");
+                }
+
+                setEnvios(datos.envios);
+            } catch (e) {
+                console.error("Error al obtener los envíos:", e);
+                setError((e as Error).message || "No fue posible conectar con el servidor.");
+            } finally {
+                setCargando(false);
+            }
+        };
+
+        obtenerEnvios();
+    }, [autenticado]);
     const [filtro, setFiltro] = useState<
         "TODOS" | "PENDIENTES" | "ENVIADOS" | "ENTREGADOS"
     >("TODOS");
@@ -211,7 +214,7 @@ export default function MisEnviosPage() {
                                     Total de pedidos
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-[#3E4234]">
-                                    {envios.length}
+                                    {new Set(envios.map((envio) => envio.numeroPedido)).size}
                                 </p>
                             </div>
 
@@ -279,7 +282,13 @@ export default function MisEnviosPage() {
 
                         {/* Lista de envíos */}
                         <section className="space-y-4">
-                            {enviosFiltrados.length === 0 ? (
+                            {cargando ? (
+                                <p className="text-sm text-gray-500">Cargando envíos...</p>
+                            ) : error ? (
+                                <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                    {error}
+                                </p>
+                            ) : enviosFiltrados.length === 0 ? (
                                 <div className="rounded-xl border border-[#D6D6CF] bg-white p-8 text-center">
                                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#F1F1EF] text-[#6B705C]">
                                         <IconoPaquete />
@@ -307,7 +316,12 @@ export default function MisEnviosPage() {
                                                     {envio.numeroPedido}
                                                 </h2>
                                                 <p className="mt-1 text-xs text-gray-500">
-                                                    Fecha de compra: {envio.fechaPedido}
+                                                    Fecha de compra:{" "}
+                                                    {new Date(envio.fechaPedido).toLocaleDateString("es-MX", {
+                                                        day: "numeric",
+                                                        month: "long",
+                                                        year: "numeric",
+                                                    })}
                                                 </p>
                                             </div>
 
@@ -404,10 +418,6 @@ export default function MisEnviosPage() {
                                 ))
                             )}
                         </section>
-
-                        <p className="mt-5 text-xs leading-relaxed text-gray-400">
-                            Vista de demostración con datos de ejemplo. Los números de guía y las paqueterías todavía no están conectados al backend.
-                        </p>
                     </div>
                 </div>
             </div>

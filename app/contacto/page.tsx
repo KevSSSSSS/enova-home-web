@@ -1,6 +1,7 @@
 "use client";
 import { Playfair_Display } from "next/font/google";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePageTitle } from "../hooks/usePageTitle";
 
 const playfair = Playfair_Display({
@@ -93,7 +94,7 @@ export default function Contactopage() {
                 <div className="relative w-full min-h-screen overflow-hidden">
 
                     {/* Imagen de fondo */}
-                    <img src="/Images/ComedorVerde.png" alt="Comedor eNova Home"
+                    <img src="/Images/ComedorVerde.png" alt="Comedor TiWix"
                         className="absolute inset-0 w-full h-full object-cover brightness-110 contrast-105 saturate-115 sepia-[0.08]" />
 
                     {/* Tarjetas flotantes */}
@@ -254,6 +255,19 @@ export default function Contactopage() {
                                             LinkedIn
                                         </span>
                                     </a>
+                                </div>
+
+                                {/* Proveedores */}
+                                <div className="mt-10 pt-8 border-t border-[#D6D6CF] text-center">
+                                    <p className="text-[#3E4234] font-medium">
+                                        ¿Quieres vender tus productos con nosotros?
+                                    </p>
+                                    <Link
+                                        href="/vende-con-nosotros"
+                                        className="mt-3 inline-block text-sm uppercase tracking-wider text-[#6B705C] underline underline-offset-4 hover:text-[#3E4234]"
+                                    >
+                                        Envía tu solicitud
+                                    </Link>
                                 </div>
                             </div>
                         </div>

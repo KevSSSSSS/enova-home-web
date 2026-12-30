@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { usePermisos } from "../hooks/usePermisos";
 
 export default function SidebarAdministrador() {
 
@@ -9,6 +10,9 @@ export default function SidebarAdministrador() {
     const pathname = usePathname();
 
     const [sidebarAbierto, setSidebarAbierto] = useState(false);
+
+    // Opciones nuevas según los permisos del usuario (no por nombre de rol).
+    const { tienePermiso } = usePermisos();
 
     return (
         <>
@@ -277,6 +281,87 @@ export default function SidebarAdministrador() {
                             Clientes
                         </span>
                     </button>
+
+
+                    {/* Proveedores */}
+                    {tienePermiso("PROVEEDORES", "SELECT") && (
+                    <button
+                        type="button"
+                        onClick={() => router.push("/crud_proveedores")}
+                        className={`
+                            w-full
+                            flex
+                            items-center
+                            gap-4
+                            px-5
+                            py-3.5
+                            text-left
+                            cursor-pointer
+                            ${
+                                pathname.startsWith("/crud_proveedores")
+                                    ? "text-[#6B705C] bg-[#F1F1EF] font-medium"
+                                    : "text-[#666666] hover:bg-[#F5F5F5]"
+                            }
+                            transition-colors
+                        `}
+                    >
+                        <svg
+                            className="w-6 h-6 shrink-0"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                        >
+                            <path d="M3 9l1.5-5h15L21 9" />
+                            <path d="M4 9v11h16V9" />
+                            <path d="M3 9h18" />
+                            <path d="M10 20v-6h4v6" />
+                        </svg>
+
+                        <span className="text-[13px]">
+                            Proveedores
+                        </span>
+                    </button>
+                    )}
+
+                    {/* Altas de proveedores */}
+                    {tienePermiso("ALTAS_PROVEEDORES", "SELECT") && (
+                    <button
+                        type="button"
+                        onClick={() => router.push("/altas_proveedores")}
+                        className={`
+                            w-full
+                            flex
+                            items-center
+                            gap-4
+                            px-5
+                            py-3.5
+                            text-left
+                            cursor-pointer
+                            ${
+                                pathname === "/altas_proveedores"
+                                    ? "text-[#6B705C] bg-[#F1F1EF] font-medium"
+                                    : "text-[#666666] hover:bg-[#F5F5F5]"
+                            }
+                            transition-colors
+                        `}
+                    >
+                        <svg
+                            className="w-6 h-6 shrink-0"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                        >
+                            <rect x="4" y="4" width="16" height="16" rx="2" />
+                            <path d="M8 12l3 3 5-6" />
+                        </svg>
+
+                        <span className="text-[13px]">
+                            Altas de proveedores
+                        </span>
+                    </button>
+                    )}
 
 
                     {/* Administradores

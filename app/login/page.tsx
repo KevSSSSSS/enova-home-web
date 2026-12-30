@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../context/AuthContext";
@@ -18,6 +18,9 @@ export default function LoginPage() {
     const [error, setError] = useState("");
     const [cargando, setCargando] = useState(false);
 
+    // Destino calculado al iniciar sesión (p. ej. portal de proveedor).
+    const destinoLogin = useRef<string | null>(null);
+
     /*useEffect(() => {
         if (autenticado) {
             router.replace("/");
@@ -31,7 +34,7 @@ export default function LoginPage() {
             const destino =
                 redirect?.startsWith("/") && !redirect.startsWith("//")
                     ? redirect
-                    : "/";
+                    : destinoLogin.current || "/";
 
             router.replace(destino);
         }
@@ -128,9 +131,16 @@ export default function LoginPage() {
             /*
             * 7. Regresar a la página solicitada
             */
-            const redirect = new URLSearchParams(window.location.search).get("redirect");
+            /*
+             * Un usuario con acceso al portal de proveedor entra
+             * directo a sus productos (según permisos, no por rol).
+             */
+            const esProveedor = datosPermisos.permisos?.some(
+                (permiso: { modulo: string }) => permiso.modulo === "PORTAL_PROVEEDOR"
+            );
 
-            router.push(redirect || "/");
+            // La redirección la hace el efecto de "autenticado" (respeta ?redirect=).
+            destinoLogin.current = esProveedor ? "/mis-productos" : "/";
 
         } catch (error) {
             console.error("Error al iniciar sesión:", error);
@@ -157,7 +167,7 @@ export default function LoginPage() {
                     </h1>
 
                     <p className="mt-3 text-[#6B705C]">
-                        Ingresa a tu cuenta de eNova Home
+                        Ingresa a tu cuenta de TiWix
                     </p>
                 </div>
 
